@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then commit. GitHub publishes it by itself.
-const VERSION = "1.0.0";
-const NOTES = "First version";
+const VERSION = "1.1.0";
+const NOTES = "Videos stay for today and yesterday, and use less data.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "config.js", "fx.js", "app.js", "manifest.webmanifest",
