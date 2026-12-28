@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.2.0";
-const NOTES = "Chests, your own icon, chat, groups, themes and more.";
+const VERSION = "1.2.1";
+const NOTES = "Chests can only be opened once you've earned them.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",

@@ -107,14 +107,14 @@ function renderChest(m) {
   const total = Object.keys(KINDS).reduce((a, k) => a + (k === "theme" ? Object.values(THEMES.all).filter((t) => t[1] === "won").length : Object.keys(LIST[k]).length), 0), have = new Set(it.map((i) => i[1] + i[2])).size;
   if (!put(m, `<header class="top"><h1>Chests</h1><button class="icon" id="ci" aria-label="What you can win">${icon("info")}</button><button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>
     ${me.bday_chest ? `<button class="card row gold" id="cb"><span class="grow"><b>Your birthday chest</b><span class="dim small">Rare or better, guaranteed.</span></span><span class="btn mini">Open</span></button>` : ""}
-    <div class="chest"><button id="co" aria-label="${n ? "Open a chest" : "Chest, locked"}">${CHEST.box(n ? "ready" : "locked")}</button><h2>${n ? (n === 1 ? "A chest is ready" : n + " chests are ready") : me.day_no < 1 ? "First chest after day 7" : `${me.week_days} of 7 days`}</h2>
+    <div class="chest"><button id="co" ${n ? "" : "disabled"} aria-label="${n ? "Open a chest" : "Chest, locked"}">${CHEST.box(n ? "ready" : "locked")}</button><h2>${n ? (n === 1 ? "A chest is ready" : n + " chests are ready") : me.day_no < 1 ? "First chest after day 7" : `${me.week_days} of 7 days`}</h2>
       <div class="week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i class="${i < me.week_days || n ? "y" : ""}"></i>`).join("")}</div>
-      <p class="dim small">Finish 7 days in a row to earn one.</p>${me.goal ? `<div class="goal"><div class="row small"><span class="grow">Next bonus chest</span><span class="dim">${fmt(me.total)} of ${fmt(me.goal)} push-ups</span></div><div class="bar"><i style="width:${Math.min(100, me.total / me.goal * 100)}%"></i></div></div>` : ""}${n ? `<button class="btn" id="cg">Open</button>` : `<button class="link" id="cp">See what opening one is like</button>`}</div>
+      <p class="dim small">Finish 7 days in a row to earn one.</p>${me.goal ? `<div class="goal"><div class="row small"><span class="grow">Next bonus chest</span><span class="dim">${fmt(me.total)} of ${fmt(me.goal)} push-ups</span></div><div class="bar"><i style="width:${Math.min(100, me.total / me.goal * 100)}%"></i></div></div>` : ""}${n ? `<button class="btn" id="cg">Open</button>` : ""}</div>
     ${pass ? `<div class="card gold row"><span class="pic">${AV.item("pass", "pass")}</span><span class="grow"><b>Golden Pass${pass > 1 ? " x" + pass : ""}</b><span class="dim small">Skip one day. It still counts.</span></span><button class="btn mini" id="cu">Use</button></div>` : ""}
     <section><div class="row"><h2 class="grow" style="margin:0">Yours</h2><span class="dim small">${have} of ${total}</span></div>
       ${it.length ? `${rail(["all", ...kinds].map((k) => `<button data-k="${k}" aria-pressed="${k === kindTab}">${k === "all" ? "All" : KINDS[k]}</button>`).join(""))}<div class="opts big">${it.filter((i) => kindTab === "all" || i[1] === kindTab).map((i) => { const v = i[2] + (i[3] == null ? "" : "." + i[3]); return `<button class="opt won r${itemRare(i[1], i[2])}" data-e="${i[1]}|${esc(v)}" aria-pressed="${worn(i[1], v)}">${itemArt(i[1], i[2], i[3])}<span>${esc(itemName(i[1], i[2]))}</span></button>`; }).join("")}</div><p class="dim small">Tap something to wear it. Tap again to take it off.</p>` : `<div class="card dim" style="margin-top:12px">Everything you win lands here, and you can wear it straight away.</div>`}</section>`)) return;
   const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; };
-  bindRail(m); on("#ci", openOdds); on("#cg", () => openChest()); on("#co", () => (n ? openChest() : openChest(false, true))); on("#cp", () => openChest(false, true)); on("#cb", () => openChest(true)); on("#cu", () => usePass(false));
+  bindRail(m); on("#ci", openOdds); on("#cg", () => openChest()); on("#co", () => n && openChest()); on("#cb", () => openChest(true)); on("#cu", () => usePass(false));
   m.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { kindTab = b.dataset.k; renderChest(m); }));
   m.querySelectorAll("[data-e]").forEach((b) => (b.onclick = (e) => { const [k, v] = b.dataset.e.split("|"); wear(k, v, e); }));
 }
@@ -127,15 +127,13 @@ async function usePass(yesterday) {
   if (!(await ask("Use your Golden Pass?", `Day ${S.me.day_no - (yesterday ? 1 : 0)} counts as done, even with 0 push-ups. It only works once.`, "Use it"))) return;
   if (await call("use_pass", { for_yesterday: yesterday }, "Golden Pass used. That day counts.")) { const r = $(".ring") || $(".top"); r && FX.burst(r, true); }
 }
-function openChest(birthday = false, pretend = false) {
+function openChest(birthday = false) {
   const roll = async () => {
-    let p;
-    if (pretend) { const k = Object.keys(KEY)[Math.floor(Math.random() * 7)], ids = Object.keys(LIST[k]), id = ids[Math.floor(Math.random() * ids.length)]; p = { kind: k, id, color: "hat eye hair beard".includes(k) ? Math.floor(Math.random() * 12) : null, rarity: itemRare(k, id) }; }
-    else p = await api.rpc("open_chest", birthday ? { birthday: true } : {});
+    const p = await api.rpc("open_chest", birthday ? { birthday: true } : {});
     return { ...p, name: itemName(p.kind, p.id), label: S.me.name };
   };
   CHEST.open({ roll, sound: store.get("sound") !== false, art: (p) => itemArt(p.kind, p.id, p.color), onDone: async (p, err) => {
-    if (err) return toast(friendly(err)); if (pretend) return p && toast("That was only a preview, so you don't keep it."); await refresh(true);
+    if (err) return toast(friendly(err)); await refresh(true);
     if (p && p.kind !== "pass" && (await ask(p.name, "Wear it now?", "Wear it"))) wear(p.kind, p.id + (p.color == null ? "" : "." + p.color));
   } });
 }
