@@ -1,9 +1,9 @@
-// TO PUSH AN UPDATE: change VERSION and NOTES, then commit. GitHub publishes it by itself.
-const VERSION = "1.1.0";
-const NOTES = "Videos stay for today and yesterday, and use less data.";
+// TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
+const VERSION = "1.2.0";
+const NOTES = "Chests, your own icon, chat, groups, themes and more.";
 
 const CACHE = "shell-" + VERSION;
-const FILES = ["./", "style.css", "config.js", "fx.js", "app.js", "manifest.webmanifest",
+const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
   "inter.woff2", "barlow-condensed-latin-600-normal.woff2", "barlow-condensed-latin-700-normal.woff2", "icon-192.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
@@ -18,6 +18,12 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (u.pathname.includes("/art/")) {   // icon pictures: kept on the phone after the first look. Rename this cache if a picture changes.
+    e.respondWith((async () => {
+      const c = await caches.open("art-1"), hit = await c.match(e.request); if (hit) return hit;
+      const f = await fetch(e.request); if (f.ok) c.put(e.request, f.clone()); return f;
+    })()); return;
+  }
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const hit = await c.match(e.request.mode === "navigate" ? "./" : e.request, { ignoreSearch: true });

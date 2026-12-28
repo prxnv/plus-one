@@ -1,5 +1,5 @@
 {
-  "id": "/plus-one/", "name": "Plus One", "short_name": "Plus One", "description": "One more push-up every day.",
+  "id": "/", "name": "Plus One", "short_name": "Plus One", "description": "One more push-up every day.",
   "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
   "background_color": "#000000", "theme_color": "#000000",
   "icons": [
@@ -8,4 +8,3 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
-
