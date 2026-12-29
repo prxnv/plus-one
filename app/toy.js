@@ -21,7 +21,10 @@
     const b = l.b === "girl" ? "girl" : "boy", s = num(l.s, 7, 2), hc = num(l.hc, 11, 0), hat = read("hat", l.hat, 0), eye = read("eye", l.eye, 0), over = [];
     const add = (k, it, under) => { if (it) { over.push(pic(file(k, it, under))); if (rare(k, it[0])) tw += twinkle(k + "-" + it[0]); } }; let tw = "";
     if (own(AV.items.ch, l.ch)) { over.push(pic("ch-" + l.ch)); if (rare("ch", l.ch)) tw += twinkle("ch-" + l.ch); }
-    else {
+    if (own(AV.items.ch, l.ch) && l.on) {   // a character is a body too: hair and beards go on top once they're picked for it
+      add("beard", l.f && l.f !== "none" ? read("beard", l.f, hc) : null); add("eye", eye); add("hair", l.h && l.h !== "none" ? read("hair", l.h, hc) : null, hat && !OPEN.includes(hat[0])); add("hat", hat); return wrap(disc + over.join("") + tw);
+    }
+    if (!own(AV.items.ch, l.ch)) {
       over.push(pic(`${b}-${s}`)); add("beard", l.f && l.f !== "none" ? read("beard", l.f, hc) : null);
       const h = l.h === "none" ? null : read("hair", l.h, hc) || ["short", hc]; add("eye", eye); add("hair", h, hat && !OPEN.includes(hat[0])); add("hat", hat); return wrap(disc + over.join("") + tw);
     }

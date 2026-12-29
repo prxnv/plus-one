@@ -84,25 +84,35 @@ function openGroups() {
 
 /* ---------- icon editor ---------- */
 const BODY = [["boy", "Male"], ["girl", "Female"], ["vedant", "Vedant"]];
-const FREE = { buzz: "Buzz cut" };
+const FREE = { buzz: "Buzz cut" }, bare = (v) => String(v ?? "").split(".")[0];
+// Puts one thing on a look. Characters are bodies, so hair, beards, hats and glasses all go on top of them. Hair and beards take the hair colour, won ones too ("id.colour").
+function dress(l, k, v) {
+  const tint = (x) => (String(x || "").includes(".") ? bare(x) + "." + (+l.hc || 0) : x);
+  if (k === "ch" && v) { if (!l.ch || !l.on) { l.h = l.f = "none"; l.on = "1"; } l.ch = v; }
+  else if (k === "ch" || k === "b") { if (l.ch) { delete l.ch; delete l.on; if (l.h === "none") l.h = "short"; } if (k === "b") { l.b = v; if (v === "girl") l.f = "none"; } }
+  else if (k === "h" || k === "f") { if (l.ch && !l.on) { l.h = l.f = "none"; l.on = "1"; } l[k] = tint(v); }
+  else if (k === "hc") { l.hc = v; l.h = tint(l.h); l.f = tint(l.f); }
+  else if (v === "") delete l[k]; else l[k] = v;
+  return l;
+}
 function openLook(now, items, save, bday) {
-  let l = { b: "boy", s: 3, h: "short", hc: 0, f: "none", ...now }, tab = "b";
-  const mine = (k) => items.filter((i) => i[1] === k).map((i) => i[2] + (i[3] == null ? "" : "." + i[3]));
-  const T = { b: ["Body", () => BODY.map(([v]) => ["b", v])], s: ["Skin", () => AV.skins.map((_, i) => ["s", i])], h: ["Hair", () => AV.free.hair.map((v) => ["h", v])], hc: ["Colour", () => AV.colors.map((_, i) => ["hc", i])],
-    f: ["Beard", () => AV.free.beard.map((v) => ["f", v])], hat: ["Hats"], eye: ["Glasses"], ch: ["Characters"], aura: ["Aura"], fx: ["Name"] };
+  let l = { b: "boy", s: 3, h: "short", hc: 0, f: "none", ...now }, tab = "b"; if (String(l.h).includes(".")) l.hc = +String(l.h).split(".")[1];
+  const mine = (k) => items.filter((i) => i[1] === k).map((i) => i[2] + (i[3] == null ? (k === "hair" || k === "beard" ? ".0" : "") : "." + i[3]));
+  const T = { b: ["Body", () => [...BODY.map(([v]) => ["b", v]), ...mine("ch").map((v) => ["ch", v, 1])]], s: ["Skin", () => (l.ch ? [] : AV.skins.map((_, i) => ["s", i]))], h: ["Hair", () => AV.free.hair.map((v) => ["h", v])], hc: ["Hair colour", () => AV.colors.map((_, i) => ["hc", i])],
+    f: ["Beard", () => AV.free.beard.map((v) => ["f", v])], hat: ["Hats"], eye: ["Glasses"], aura: ["Aura"], fx: ["Name"] };
   const kindOf = { h: "hair", f: "beard" };
   const el = openSheet(`<main>${head("Your icon", "ix")}<div class="hero" id="lp"></div>${rail(Object.entries(T).map(([k, t]) => `<button data-t="${k}">${t[0]}</button>`).join(""), "tabs")}<div class="opts" id="lo"></div><div class="stick"><button class="btn" id="is">Save</button></div></main>`);
-  const same = (k, v) => String(l[k] ?? "") === String(v ?? "");
+  const same = (k, v) => (k === "b" ? !l.ch && l.b === v : k === "h" || k === "f" ? (l.ch && !l.on ? "none" : bare(l[k])) === bare(v) : String(l[k] ?? "") === String(v ?? ""));
   const draw = (pop) => {
     $("#lp", el).innerHTML = face({ look: l, bday }, "xl") + nameTag({ look: l, name: S ? S.me.name : "Your name" }); if (pop) { FX.pop($(".av", el)); if (tab === "aura") AURA.burst($("#lp .av", el)); }
     el.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === tab));
     const won = tab in { b: 1, s: 1, hc: 1 } ? [] : mine(kindOf[tab] || tab).map((v) => [tab, v, 1]), free = T[tab][1] ? T[tab][1]() : [[tab, ""]], all = [...free, ...won];
     $("#lo", el).className = "opts" + (tab === "b" ? " three" : ""); $("#lo", el).innerHTML = (bday && tab === "hat" ? `<p class="dim small wide">It's your birthday, so you're wearing the birthday hat today.</p>` : "") + all.map(([k, v, w], i) => {
-      const t = { ...l, [k]: v }; if (k === "ch" || (k !== "hat" && k !== "eye")) { if (k !== "ch" && k !== "aura" && k !== "fx") { delete t.ch; if (k !== "b") delete t.hat; } }
+      const t = dress({ ...l }, k, v); if (k === "h" || k === "f") delete t.hat;
       const art = k === "fx" ? (v ? nameTag({ look: { fx: v, aura: l.aura }, name: "Aa" }) : "Off") : v === "" ? "Off" : k === "hc" ? `<i class="dot-c" style="background:${AV.colors[v]}"></i>` : k === "aura" ? face({ look: { ...l, aura: v } }) : AV.svg(t), name = k === "b" ? BODY.find((x) => x[0] === v)[1] : k === "s" || k === "hc" ? "" : v === "" ? "None" : w ? itemName(kindOf[k] || k, String(v).split(".")[0]).replace(/ name$/, "") : v === "none" ? "None" : FREE[v] || v[0].toUpperCase() + v.slice(1);
       return `<button class="opt ${w ? "won" : ""}" data-i="${i}" aria-pressed="${same(k, v)}" aria-label="${esc(name || (k === "s" ? "Skin " : "Colour ") + (+v + 1))}"><span class="art">${art}</span>${name ? `<span class="cap">${esc(name)}</span>` : ""}</button>`;
-    }).join("") + (won.length || T[tab][1] ? "" : `<p class="dim small wide">Win these from your weekly chests.</p>`);
-    el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const [k, v] = all[b.dataset.i]; if (v === "") delete l[k]; else l[k] = v; if (k === "b") l.f = v === "girl" ? "none" : l.f; if ("bshf".includes(k) || k === "hc") delete l.ch; draw(1); }));
+    }).join("") + (tab === "s" && l.ch ? `<p class="dim small wide">Characters come with their own skin.</p>` : tab === "b" && !mine("ch").length ? `<p class="dim small wide">Characters you win from chests show up here too.</p>` : won.length || T[tab][1] ? "" : `<p class="dim small wide">Win these from your weekly chests.</p>`);
+    el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const [k, v] = all[b.dataset.i]; dress(l, k, v); draw(1); }));
   };
   el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; draw(); b.scrollIntoView({ inline: "center", block: "nearest", behavior: FX.still() ? "auto" : "smooth" }); }));
   draw(); bindRail(el); $("#ix", el).onclick = closeSheet;
@@ -114,7 +124,7 @@ const randomLook = () => { const r = (n) => Math.floor(Math.random() * n), g = r
 /* ---------- chests ---------- */
 let kindTab = "all";
 const ready = () => S.me.ready || 0;
-const worn = (k, v) => (k === "theme" ? themeId() === v : k in KEY && String(lookOf({ ...S.me, bday: false })[KEY[k]] || "") === v);
+const worn = (k, v) => { if (k === "theme") return themeId() === v; if (!(k in KEY)) return false; const l = lookOf({ ...S.me, bday: false }), x = String(l[KEY[k]] || ""); return k === "hair" || k === "beard" ? !(l.ch && !l.on) && x.includes(".") === v.includes(".") && bare(x) === bare(v) : x === v; };
 const pct = (x) => (x >= 0.1 ? Math.round(x * 100) : (x * 100).toFixed(x < 0.01 ? 2 : 1)) + "%";
 function renderChest(m) {
   const me = S.me, n = ready(), free = n > 0 && !me.items.some((i) => i[0] === 0), it = me.items.filter((i) => i[1] !== "pass"), pass = me.items.filter((i) => i[1] === "pass" && !i[4]).length, kinds = Object.keys(KINDS).filter((k) => it.some((i) => i[1] === k));
@@ -135,7 +145,8 @@ function renderChest(m) {
 }
 async function wear(k, v, e) {
   if (k === "theme") { setTheme(themeId() === v ? "black" : v, e); return render(); }
-  const l = lookOf({ ...S.me, bday: false }), key = KEY[k]; if (String(l[key] || "") === v) { if (key === "h") l.h = "short"; else delete l[key]; } else l[key] = v;
+  const l = lookOf({ ...S.me, bday: false }), key = KEY[k]; hairy = k === "hair" || k === "beard";
+  if (worn(k, v)) dress(l, key, key === "h" ? (l.ch ? "none" : "short") : key === "f" ? "none" : ""); else { if (hairy && v.includes(".")) dress(l, "hc", +v.split(".")[1]); dress(l, key, v); }
   if (S.me.bday && k === "hat") toast("It's your birthday, so the birthday hat stays on today."); await call("set_look", { new_look: l });
 }
 async function usePass(yesterday) {
@@ -157,7 +168,7 @@ function openOdds() {
     <div class="card gold"><div class="row"><span class="pic">${AV.item("pass", "pass")}</span><span class="grow"><b>Golden Pass</b><span class="dim small">One day off. It still counts as done.</span></span><span class="num odd">${pct(p)}</span></div><p class="dim small" style="margin-top:12px">Tuned to your group, so there's about an 80% chance that someone wins one this year. Nobody might. Someone might win two.</p></div>
     <div class="card">${[4, 3, 2, 1].map((k) => `<div class="odds r${k}"><b class="grow rt r${k}"><span>${RARE[k]}</span></b><i style="--w:${r[k] * 90}%"></i><span class="num">${pct(r[k] * (1 - p))}</span></div>`).join("")}</div>
     <section><h2>In every chest</h2><div class="opts big">${Object.keys(KINDS).map((k) => { const ids = idsOf(k); return `<button class="opt" data-all="${k}">${itemArt(k, ids[hash(k) % ids.length], 4)}<span>${KINDS[k]}</span><span class="dim">${ids.length}</span></button>`; }).join("")}</div><button class="btn quiet" id="oa">See everything</button></section>
-    <section><h2>Good to know</h2><div class="card facts">${[["No repeats", "You never get the same thing twice."], ["Legendary guarantee", "20 chests without one? The next is Legendary for sure.", Math.min(20, S.me.dry || 0) + "/20"], ["Bonus chests", "At 100, 500, 1,000, 2,500, 5,000 and 10,000 push-ups, and more after that."], ["Birthday chest", "Always Rare or better."], ["Colours", "Picked at random from 12."]].map(([h, x, n]) => `<div class="fact"><div class="grow"><b>${h}</b><span class="dim small">${x}</span></div>${n ? `<span class="num">${n}</span>` : ""}</div>`).join("")}</div></section></main>`); el.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => openAll(b.dataset.all))); $("#oa", el).onclick = () => openAll(); $("#ox", el).onclick = closeSheet;
+    <section><h2>Good to know</h2><div class="card facts">${[["No repeats", "You never get the same thing twice."], ["Legendary guarantee", "20 chests without one? The next is Legendary for sure.", Math.min(20, S.me.dry || 0) + "/20"], ["Bonus chests", "At 100, 500, 1,000, 2,500, 5,000 and 10,000 push-ups, and more after that."], ["Birthday chest", "Always Rare or better."], ["Colours", "Hats and glasses come in one of 12. Hair and beards can be any of them, whenever you like."]].map(([h, x, n]) => `<div class="fact"><div class="grow"><b>${h}</b><span class="dim small">${x}</span></div>${n ? `<span class="num">${n}</span>` : ""}</div>`).join("")}</div></section></main>`); el.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => openAll(b.dataset.all))); $("#oa", el).onclick = () => openAll(); $("#ox", el).onclick = closeSheet;
 }
 
 // Everything there is to win, by rarity.
