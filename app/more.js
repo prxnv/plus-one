@@ -246,7 +246,7 @@ function openBday() {
   $("#bx", el).onclick = closeSheet; $("#bs", el).onclick = async () => { const v = bdayVal(el); if (!v) return toast("Pick a day and a month."); if (await call("set_bday", { md: v }, "Saved")) closeSheet(); };
 }
 function bdayPop() {
-  const k = "bday" + new Date().getFullYear(); if (!S.me.bday || !S.me.bday_chest || store.get(k) || openEl || $(".pop")) return; store.set(k, 1);
+  const k = "bday" + new Date().getFullYear(); if (!S || !S.me.bday || !S.me.bday_chest || store.get(k) || openEl || $(".pop")) return; store.set(k, 1);
   const d = document.createElement("div"); d.className = "pop card gold"; d.innerHTML = `${face(S.me)}<div class="grow"><b>Happy birthday!</b><div class="dim small">Your special chest is here.</div></div><button class="btn mini">Open now</button>`;
   document.body.append(d); FX.burst(d, true); FX.still() || d.animate([{ transform: "translateY(-140%)" }, { transform: "none" }], { duration: 700, easing: FX.SPRING }); const t = setTimeout(() => d.remove(), 12000);
   $("button", d).onclick = () => { clearTimeout(t); d.remove(); openChest(true); };

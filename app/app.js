@@ -121,7 +121,12 @@ let S = api.signedIn() ? store.get("state") : null, skew = 0, tab = "home", feed
 function setState(s) { S = s; if (themeId() !== lastSkin) applyTheme(); skew = s.now * 1000 - Date.now(); if (!api.demo) store.set("state", s); render(); tidyClips(); firstTour(); }
 async function refresh(quiet) {
   if (!api.signedIn()) return;
-  try { setState(await api.rpc("get_state")); sendQueue(); } catch (e) { if (!quiet) toast(friendly(e)); }
+  try { setState(await api.rpc("get_state")); sendQueue(); } catch (e) { if (/no profile/.test(String(e.message))) return startOver(); if (!quiet) toast(friendly(e)); }
+}
+// The account is gone from the server, as after a fresh start: forget it here too and show the sign-up page
+async function startOver() {
+  for (const q of queued) await UP.queue.remove(q.id).catch(() => {}); queued = [];
+  ["state", "tour", "seen", "told", "skin", "theme", "code"].forEach((k) => store.set(k, null)); draft = null; S = null; talk = null; lastHome = null; api.signOut(); closeSheet(); tab = "home"; $("#app").innerHTML = ""; joining = true; applyTheme(); render();
 }
 const now = () => Date.now() + skew;
 
@@ -650,7 +655,7 @@ function renderAuth(app) {
     try {
       if (joining) await api.signUp(name, pw, { bday, code: lastCode, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); else await api.signIn(name, pw);
       store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) { store.set("tour", null); await call("set_look", { new_look: newFace }); }
-    } catch (x) { if ($(".err", app)) { $(".err", app).textContent = friendly(x); b.disabled = false; } else toast(friendly(x)); }
+    } catch (x) { if ($(".err", app)) { $(".err", app).textContent = friendly(x); b.disabled = false; const c = $("#code"); if (c && lastCode && /Database error saving|code not found|party full/.test(String(x.message))) { c.value = ""; c.oninput(); } } else toast(friendly(x)); }
   };
 }
 
