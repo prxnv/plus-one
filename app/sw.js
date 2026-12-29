@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.2.4";
-const NOTES = "See everything you can win, flashier legendaries, and smoother theme changes.";
+const VERSION = "1.2.5";
+const NOTES = "Test mode: everything is unlocked. Tap anything in the catalogue to wear it.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
