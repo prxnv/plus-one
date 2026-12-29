@@ -31,7 +31,7 @@ const FRIENDLY = [
   ["already registered", "That name is taken. Try another, or sign in."], ["already exists", "That name is taken. Try another, or sign in."],
   ["Invalid login credentials", "Wrong name or password."], ["Password should", "Use a longer password (at least 6 characters)."],
   ["code not found", "No group has that code. Check it with your friend."], ["party full", "That group already has 100 people."], ["already in", "You're already in that group."], ["last group", "This is your only group. Join or create another one first."], ["same group name", "You already have a group with that name. Pick another."], ["name needed", "Give the group a name first."], ["too many groups", "You can be in 20 groups at most."],
-  ["game over", "You're out of the bet, so uploads are closed."], ["past noon", "It's past noon, so yesterday is closed."], ["cannot ask now", "It's too late for that day."], ["ad used", "You already used your ad."], ["vote over", "That vote has ended."], ["no chest", "There's no chest to open yet."], ["not yours yet", "You haven't won that yet."],
+  ["game over", "You're out of the bet, so uploads are closed."], ["past noon", "It's past noon, so yesterday is closed."], ["wrong day", "It has to be filmed yesterday to count for yesterday."], ["no date", "That video doesn't say when it was filmed, so it can't count for yesterday."], ["cannot ask now", "It's too late for that day."], ["ad used", "You already used your ad."], ["vote over", "That vote has ended."], ["no chest", "There's no chest to open yet."], ["not yours yet", "You haven't won that yet."],
   ["slow down", "Slow down a little."], ["already done", "That day is already done."], ["not started", "The bet starts on day 1."], ["that day is over", "That day's chat is closed."],
   ["views paused", NOVIEW], ["video needed", "Videos are back on. Record this set instead."],
   ["too late", "That clip took over 2 hours to upload, so it can't count for that day."], ["set not found", "That clip was removed. Send it again."],
@@ -236,7 +236,7 @@ document.addEventListener("click", (e) => {   // in case a click still gets thro
 }, true);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
-  ({ groups: openGroups, gallery: fromGallery, missed: openMissed, bday: openBday, qtoday: () => requeue(+b.dataset.id), qdrop: async () => { await UP.queue.remove(+b.dataset.id); loadQueue(); }, yes: () => call("vote", { beg: b.dataset.id, yes: true }, "Voted yes"), no: () => call("vote", { beg: b.dataset.id, yes: false }, "Voted no"), settings: openSettings, record: () => (S.video_ok === false && !draft ? openCount() : openCamera()), draft: () => openReview(), update: doUpdate, notify: enablePush, who: () => (b.dataset.id === S.me.id ? pickMyIcon() : openPerson(b.dataset.id)) })[b.dataset.act](e);
+  ({ groups: openGroups, gallery: fromGallery, missed: openMissed, bday: openBday, qdrop: async () => { await UP.queue.remove(+b.dataset.id); loadQueue(); }, yes: () => call("vote", { beg: b.dataset.id, yes: true }, "Voted yes"), no: () => call("vote", { beg: b.dataset.id, yes: false }, "Voted no"), settings: openSettings, record: () => (S.video_ok === false && !draft ? openCount() : openCamera()), draft: () => openReview(), update: doUpdate, notify: enablePush, who: () => (b.dataset.id === S.me.id ? pickMyIcon() : openPerson(b.dataset.id)) })[b.dataset.act](e);
 });
 
 let lastHome = null;   // what the ring showed before, so finishing a day can be celebrated once
@@ -255,7 +255,7 @@ function renderHome(m, fresh) {
   const act = (a, l) => `<button class="btn mini" data-act="${a}">${l}</button>`, notes = [];
   if (update) notes.push(`<div class="card row"><div class="grow"><b>Update ${esc(update.version)} is ready</b><div class="dim small">${esc(update.notes)}</div></div>${act("update", "Update")}</div>`);
   if (draft) notes.push(`<div class="card row"><div class="grow"><b>You have an unsent clip</b><div class="dim small">It doesn't count until it's sent.</div></div>${act("draft", "Open")}</div>`);
-  queued.forEach((q) => q.error && notes.push(`<div class="card"><b>${plural(q.reps)} couldn't be sent for that day</b><div class="dim small">${esc(friendly(q.error))}</div><div class="row" style="margin-top:12px"><button class="btn quiet" data-act="qdrop" data-id="${q.id}">Delete</button><button class="btn quiet" data-act="qtoday" data-id="${q.id}">Count for today</button></div></div>`));
+  queued.forEach((q) => q.error && notes.push(`<div class="card"><b>${plural(q.reps)} couldn't be sent for that day</b><div class="dim small">${esc(friendly(q.error))}</div><div class="row" style="margin-top:12px"><button class="btn quiet" data-act="qdrop" data-id="${q.id}">Delete</button></div></div>`));
   const wait = queued.filter((q) => !q.error).length; if (wait) notes.push(`<div class="card"><b>${wait} ${wait === 1 ? "video is" : "videos are"} waiting for internet</b><div class="dim small">They send by themselves. Send before noon tomorrow at the latest.</div></div>`);
   S.begs.forEach((x) => notes.push(begCard(x)));
   if (!S.views_ok) notes.push(`<div class="card note"><b>We ran out of storage</b><div class="dim small">${esc(NOVIEW)}</div></div>`);
@@ -286,8 +286,8 @@ function renderHome(m, fresh) {
     }
   }
   const late = me.state === "missed", sendBtn = `<button class="btn" data-act="record">${icon("up")}Upload</button><button class="link" data-act="gallery">From your gallery</button>`;
-  put($("#send", m), before || me.can_send ? (late || me.state === "out" ? `<button class="over" ${late ? 'data-act="missed"' : ""}><b>${late ? "You missed day " + me.lost_day : "You're out of this group"}</b><span>${late ? "Tap to get back in" : "You can still watch, chat and upload for your other groups"}</span></button>` : "") + sendBtn
-    : late ? `<button class="over up" data-act="missed"><b>You missed day ${me.lost_day}</b><span>Tap to get back in. You have until midnight.</span></button>` : `<div class="over up"><b>Game over</b><span>You lasted until day ${me.lost_day}. You'll get them next year.</span></div>`);
+  put($("#send", m), before || me.can_send ? (late || me.state === "out" ? `<button class="over" ${late ? 'data-act="missed"' : ""}><b>${late ? "You missed day " + me.lost_day : "You're out of this group"}</b><span>${late ? (me.noon ? "Did it? Upload it before noon. Tap here." : "Tap to get back in") : "You can still watch, chat and upload for your other groups"}</span></button>` : "") + sendBtn
+    : late ? `<button class="over up" data-act="missed"><b>You missed day ${me.lost_day}</b><span>${me.noon ? "Did it? Upload it before noon. Tap here." : "Tap to get back in. You have until midnight."}</span></button>` : `<div class="over up"><b>Game over</b><span>You lasted until day ${me.lost_day}. You'll get them next year.</span></div>`);
   if (late && store.get("told") !== me.lost_day && !openEl) { store.set("told", me.lost_day); setTimeout(() => openEl || openMissed(), 700); }
   $(".clock", m).hidden = over;
   put($("#cap", m), before ? "until day 1 starts" : rest ? "left today" : me.day_no >= S.total_days ? "until the year is over" : "until day " + (me.day_no + 1));
@@ -305,7 +305,7 @@ function hub(m) {
 function clipCard(f) {
   const p = person(f.user), mine = f.user === S.me.id, c = document.createElement("article");
   c.className = "card clip " + (mine ? "mine" : "theirs"); c.dataset.id = f.id; c.dataset.sig = f.id + !!f.path + f.ago;
-  c.innerHTML = `<div class="row">${face(p)}<div class="grow">${nameTag(p, mine ? "You" : "")}<div class="dim small">${time(f.at)}${f.lib ? " · From gallery" : ""}${f.late ? " · Sent late" : ""}${f.path ? "" : f.novid ? " · No video" : " · Video deleted"}</div></div>
+  c.innerHTML = `<div class="row">${face(p)}<div class="grow">${nameTag(p, mine ? "You" : "")}<div class="dim small">${time(f.at)}${f.lib ? " · From gallery" : ""}${f.late ? " · Sent late" : ""}${f.filmed && f.late ? " · Filmed " + time(f.filmed) + " that day" : ""}${f.path ? "" : f.novid ? " · No video" : " · Video deleted"}</div></div>
     ${mine && f.ago === 0 ? `<button class="icon" data-del aria-label="Delete this set">${icon("trash")}</button>` : ""}</div>
     <div class="row foot"><span class="num grow">${f.reps}</span>${f.path ? `<button class="play" aria-label="Play ${esc(p.name)}'s video of ${plural(f.reps)}">${icon("play")}</button>` : ""}</div>`;
   const play = $("button.play", c), del = $("[data-del]", c);
@@ -565,47 +565,65 @@ async function openCamera() {
   };
 }
 const pickFile = () => { toast("This phone can't record in the app, so pick a video instead."); fromGallery(); };
-async function fromGallery() {
+async function fromGallery(yesterday) {   // yesterday: asked for from the "you missed a day" screen
   if (draft) return openReview();
   const files = await UP.pick(); if (!files.length) return;
   const stop = new AbortController(), el = openSheet(`<main>${head(files.length > 1 ? files.length + " videos" : "Your video", "ux")}<p class="dim">Making ${files.length > 1 ? "one small video out of them" : "it smaller"}. Keep the app open.</p>${bar("shrink", 0, "me")}<p class="dim small" id="ut" style="margin-top:10px"></p></main>`);
   $("#ux", el).onclick = () => { stop.abort(); closeSheet(); };
   try {
+    // Each file's real filming time. Without one, an old file date still tells us something; a date of today doesn't.
+    const when = await Promise.all(files.map(async (f) => (await UP.filmed(f)) || (dayKey(f.lastModified) < dayKey(now()) ? f.lastModified : null))), known = when.filter(Boolean);
+    if (yesterday === true && S.me.day_no > 0 && new Set(known.map(dayKey)).size > 1) throw new Error("Those videos are from different days. Send each day on its own.");
+    const at = known.length === when.length ? Math.max(...known) : known.find((t) => dayKey(t) !== dayKey(now())) || null, no = judge(at, yesterday === true).no; if (no) throw new Error(no);
     const r = await UP.merge(files, S.kbps || 500, (p, t) => { $(".bar i", el).style.transform = `translateX(${p * 100 - 100}%)`; $("#ut", el).textContent = t || Math.round(p * 100) + "%"; }, stop.signal);
     if (stop.signal.aborted) return; if (r.blob.size > 25e6) throw new Error("This phone can't shrink that video, and it's too big to send. Trim it, or record in the app.");
-    await saveDraft({ blob: r.blob, ext: r.ext, src: "lib", at: r.taken || Date.now() }); openReview();
-  } catch (e) { if (!stop.signal.aborted) { closeSheet(); toast(friendly(e)); } }
+    await saveDraft({ blob: r.blob, ext: r.ext, src: "lib", at: at || now(), filmed: at, asked: yesterday === true }); openReview();
+  } catch (e) { if (!stop.signal.aborted) { closeSheet(); String(e.message).length > 60 ? tell("That video can't count", e.message) : toast(friendly(e)); } }
 }
 
 /* ---------- which day a clip counts for, and clips waiting for internet ---------- */
 const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-function forYesterday(day) {   // filmed yesterday, yesterday isn't finished, and it's before noon
-  const n = S.me.day_no - 1, d = new Date(now()); d.setDate(d.getDate() - 1);
-  return day === dayKey(d) && n > 0 && d.getHours() < 12 && !S.me.passes.includes(n) && (new Map(S.me.days).get(n) || 0) < n;
+const yesterdayKey = () => { const d = new Date(now()); d.setDate(d.getDate() - 1); return dayKey(d); };
+const forYesterday = (day) => day === yesterdayKey() && S.me.day_no > 1 && new Date(now()).getHours() < 12;   // filmed yesterday, and it's before noon
+const filmedText = (t) => { const k = dayKey(t), h = time(t / 1000); return k === dayKey(now()) ? "today at " + h : k === yesterdayKey() ? "yesterday at " + h : "on " + new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + " at " + h; };
+const missedYesterday = () => { const o = S.me.day_no - 1; return o > 0 && (new Map(S.me.days).get(o) || 0) < o && !S.me.passes.includes(o); };
+// The filming date only matters for a late upload: someone who missed yesterday and sends that video before noon.
+// Everything else simply counts for today. Clips recorded in the app always keep the day they were recorded.
+function judge(at, wantYesterday, cam) {
+  if (S.me.day_no < 1) return {};
+  if (!cam && !missedYesterday()) return {};
+  if (!at) return wantYesterday ? { no: "It doesn't say when it was filmed, so it can't count for yesterday. Pick the original from your gallery, not a copy from a chat." } : {};
+  const day = dayKey(at); if (day >= dayKey(now())) return {};
+  if (forYesterday(day)) return { late: true };
+  if (!cam && !wantYesterday) return {};
+  return { no: `It was filmed ${filmedText(at)}. ` + (day === yesterdayKey() && S.me.day_no > 1 ? "Yesterday's videos are only taken until noon." : "It has to be filmed yesterday to count for yesterday.") };
 }
+const stamp = (d) => { const t = d.src === "lib" ? d.filmed : d.at; return t ? new Date(t).toISOString() : null; };
 let queued = [];
 async function loadQueue() { queued = await UP.queue.all(); if (S && tab === "home") render(); }
 async function sendItem(q) {
-  const old = q.day < dayKey(now()) && !forYesterday(q.day); if (old && !q.today) throw new Error("past noon");
-  if (!q.set) { q.set = await api.rpc("begin_set", { reps: q.reps, ext: q.ext, src: q.src, late: !q.today && forYesterday(q.day) }); await UP.queue.patch(q.id, { set: q.set }); }
+  if (S.me.day_no > 0 && q.day < dayKey(now()) && !forYesterday(q.day)) throw new Error("past noon");
+  if (!q.set) { q.set = await api.rpc("begin_set", { reps: q.reps, ext: q.ext, src: q.src, late: forYesterday(q.day), filmed: stamp(q) }); await UP.queue.patch(q.id, { set: q.set }); }
   try { await api.upload(q.set.path, q.blob, () => {}); setState(await api.rpc("finish_set", { set_id: q.set.id })); await keepClip(q.set.path, q.blob); }
   catch (e) { if (/too late|set not found/.test(e.message)) await UP.queue.patch(q.id, { set: null }); throw e; }
 }
 let flushing = false;
 async function sendQueue() { if (flushing || api.demo || !queued.some((q) => !q.error)) return; flushing = true; try { const r = await UP.queue.flush(sendItem); if (r.sent) toast(r.sent === 1 ? "Your waiting video was sent" : r.sent + " waiting videos were sent"); } catch {} flushing = false; loadQueue(); }
-async function requeue(id) { await UP.queue.patch(id, { error: null, today: true, set: null }); await loadQueue(); sendQueue(); }
 addEventListener("online", () => refresh(true));
 
 function openReview() {
-  const late = !draft.today && draft.at && forYesterday(dayKey(draft.at)), rest = late ? Math.max(0, S.me.day_no - 1 - (new Map(S.me.days).get(S.me.day_no - 1) || 0)) : left(S.me), locked = !!draft.id, url = URL.createObjectURL(draft.blob);
+  const shot = draft.src === "lib" ? draft.filmed : draft.at, verdict = judge(shot, draft.asked, draft.src !== "lib"), late = !!verdict.late, rest = late ? Math.max(0, S.me.day_no - 1 - (new Map(S.me.days).get(S.me.day_no - 1) || 0)) : left(S.me), locked = !!draft.id, url = URL.createObjectURL(draft.blob);
   const el = openSheet(`<main><header class="top"><h1>Send this set</h1><button class="icon" id="rx" aria-label="Close">${icon("x")}</button></header>
     <video class="review" src="${url}" controls playsinline muted></video>
-    ${late ? `<div class="card note"><b>Counts for yesterday</b><div class="dim small">It was filmed yesterday, and it's before noon.</div></div>` : ""}
+    ${verdict.no ? `<div class="card note"><b>This can't count</b><div class="dim small">${esc(verdict.no)}</div></div>`
+      : late ? `<div class="card note"><b>Counts for yesterday, day ${S.me.day_no - 1}</b><div class="dim small">Filmed ${filmedText(shot)}.</div></div>`
+      : draft.asked && shot && S.me.day_no > 0 ? `<div class="card note"><b>Counts for today, not yesterday</b><div class="dim small">Filmed ${filmedText(shot)}.</div></div>`
+      : draft.src === "lib" ? `<p class="dim small" style="margin:10px 4px 0">${shot ? "Filmed " + filmedText(shot) + "." : ""}</p>` : ""}
     <label for="rn">Push-ups in this video</label>
     ${repsBox(draft.reps, locked)}
     ${rest && !locked ? `<button class="btn quiet" id="ra">All ${rest} left</button>` : ""}
     <p class="err" id="re" role="alert"></p>
-    <button class="btn" id="rs">Send</button><div style="height:12px"></div><button class="btn quiet" id="rd">Delete it</button></main>`);
+    <button class="btn" id="rs" ${verdict.no ? "disabled" : ""}>Send</button><div style="height:12px"></div><button class="btn quiet" id="rd">Delete it</button></main>`);
   const n = $("#rn", el), err = $("#re", el), send = $("#rs", el);
   const val = () => parseInt(n.value, 10) || 0, put = (v) => { if (!locked) n.value = Math.max(1, Math.min(400, v)); };
   $("#rm", el).onclick = () => put(val() - 1); $("#rp", el).onclick = () => put(val() + 1);
@@ -619,19 +637,19 @@ function openReview() {
     if (draft.blob.size > 50 * 1024 * 1024) { err.textContent = "This video is over 50 MB. Record it in shorter clips."; return; }
     err.textContent = ""; el.querySelectorAll("button").forEach((b) => (b.disabled = true)); send.textContent = "Sending…"; send.classList.add("sending");
     try {
-      if (!draft.id) { const r = await api.rpc("begin_set", { reps, ext: draft.ext, src: draft.src || "cam", late: !!late }); await saveDraft({ ...draft, reps, id: r.id, path: r.path }); }
+      if (!draft.id) { const r = await api.rpc("begin_set", { reps, ext: draft.ext, src: draft.src || "cam", late, filmed: stamp(draft) }); await saveDraft({ ...draft, reps, id: r.id, path: r.path }); }
       await api.upload(draft.path, draft.blob, (p) => { send.textContent = "Sending " + Math.round(p * 100) + "%"; send.style.setProperty("--p", p); });
       const s = await api.rpc("finish_set", { set_id: draft.id });
       await keepClip(draft.path, draft.blob); await saveDraft(null);
       done(); tab = "home"; feedDay = 0; scrollTo(0, 0); setState(s);
-      const r = left(s.me); toast(!s.me.target ? "Practice clip sent" : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`);
+      const r = left(s.me); const o = s.me.day_no - 1, miss = o - (new Map(s.me.days).get(o) || 0); toast(!s.me.target ? "Practice clip sent" : late ? (miss > 0 && !s.me.passes.includes(o) ? `Sent for yesterday. ${miss} still to go for day ${o}.` : `Day ${o} is saved.${r ? ` ${r} left today.` : ""}`) : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`);
     } catch (e) {
       const msg = String(e.message);
       if (/Failed to fetch|Load failed|NetworkError/.test(msg)) {
-        await UP.queue.add({ blob: draft.blob, ext: draft.ext, reps, src: draft.src || "cam", day: dayKey(draft.at || Date.now()), at: draft.at || Date.now(), set: draft.id ? { id: draft.id, path: draft.path } : null });
+        await UP.queue.add({ blob: draft.blob, ext: draft.ext, reps, src: draft.src || "cam", day: (draft.src === "lib" && !late) ? dayKey(now()) : dayKey(draft.at || Date.now()), at: draft.at || Date.now(), filmed: draft.src === "lib" && !late && !(draft.filmed && dayKey(draft.filmed) === dayKey(now())) ? now() : draft.filmed || null, set: draft.id ? { id: draft.id, path: draft.path } : null });
         await saveDraft(null); done(); tab = "home"; await loadQueue(); return toast("No internet. It's saved and sends by itself.");
       }
-      if (/too late|set not found/.test(msg)) await saveDraft({ blob: draft.blob, ext: draft.ext, reps: draft.reps, src: draft.src, at: draft.at });
+      if (/too late|set not found/.test(msg)) await saveDraft({ blob: draft.blob, ext: draft.ext, reps: draft.reps, src: draft.src, at: draft.at, filmed: draft.filmed, asked: draft.asked });
       openReview(); $("#re", openEl).textContent = friendly(e);
     }
   };
@@ -700,7 +718,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.4.2";   // the same as VERSION in sw.js
+const APP = "1.4.3";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {

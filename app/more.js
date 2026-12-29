@@ -33,6 +33,7 @@ const call = async (name, args, msg, err = toast) => {
 const sameName = (a, b) => [a, b].map((t) => (t || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase()).reduce((x, y) => x === y);
 
 // Our own yes/no box. With a value it asks for text instead. Resolves to true, the text, or null.
+const tell = (title, text) => ask(title, text, "OK").then(() => {});
 function ask(title, text, ok, value) {
   return new Promise((done) => {
     const el = document.createElement("div"); el.className = "ask"; el.innerHTML = `<form class="card" role="alertdialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p class="dim">${esc(text)}</p>` : ""}${value === undefined ? "" : `<input maxlength="24" value="${esc(value)}" aria-label="${esc(title)}">`}<div class="row"><button type="button" class="btn quiet">Cancel</button><button class="btn">${esc(ok)}</button></div></form>`;
@@ -190,7 +191,7 @@ function tourCards() {
     [`<div class="t-up"><span class="num">12</span><span class="btn">${icon("up")}Upload</span></div>`, "Film it, send it", "Tap Upload, film your push-ups and set how many you did. Split them up however you like before midnight."],
     [`<div class="t-pals">${pals.map((p) => face(p, "xl")).join("")}</div>`, "Watch each other", "Everyone's videos are on the home screen, next to the chat. Tap a friend at the top to see their stats."],
     [`<div class="t-box">${CHEST.box("ready")}</div>`, "Win chests", "Finish 7 days in a row to earn one. Inside are hats, auras, themes and more for your icon."],
-    [`<div class="t-box pass">${AV.item("pass", "pass")}</div>`, "Missed a day?", "You get one more day to fix it: use a Golden Pass, watch an ad (only once ever) or beg your group for votes."],
+    [`<div class="t-box pass">${AV.item("pass", "pass")}</div>`, "Missed a day?", "Did it but forgot to upload? Send the video before noon the next day. If not, use a Golden Pass, watch an ad (once ever) or beg for votes."],
   ];
 }
 function openTour() {
@@ -215,12 +216,12 @@ function firstTour() {
 const spare = () => S.me.items.some((i) => i[1] === "pass" && !i[4]);
 function openMissed() {
   const me = S.me, solo = S.friends.length === 0, el = openSheet(`<main class="low">${head("You missed day " + me.lost_day, "mx")}<p class="dim">You have until midnight to get back in.</p>
-    ${me.noon ? `<div class="card"><b>Filmed it yesterday with no internet?</b><p class="dim small">Send it before noon and it still counts.</p><button class="btn quiet" id="ml">Send yesterday's video</button></div>` : ""}
+    ${me.noon ? `<div class="card"><b>Did your push-ups yesterday?</b><p class="dim small">Upload the video here before 12 noon and day ${me.lost_day} still counts. The app checks that it was filmed yesterday.</p><button class="btn" id="ml">Upload yesterday's video</button></div>` : ""}
     ${spare() ? `<div class="card gold"><b>Use your Golden Pass</b><p class="dim small">Yesterday counts as done.</p><button class="btn" id="mp">Use it</button></div>` : ""}
     <div class="card"><b>Watch an ad</b><p class="dim small">${me.ad_used ? "You already used this. It only works once." : "Gets you back into every group. It only works once, ever."}</p><button class="btn quiet" id="ma" ${me.ad_used ? "disabled" : ""}>Watch</button></div>
     <div class="card"><b>Beg ${esc(groupName(S.group))}</b><p class="dim small">${solo ? "Nobody else is here, so you'll be let back in." : "Tell them why. More than half of the group has to say yes. Do today's push-ups while they vote."}</p>${me.state === "missed" ? `<textarea id="mw" maxlength="300" rows="3" placeholder="Why should they let you back in?" aria-label="Your reason"></textarea><button class="btn quiet" id="mb">Beg</button>` : `<p>The vote is running.</p>`}</div></main>`, "bottom");
   const on = (id, f) => { const b = $(id, el); if (b) b.onclick = f; };
-  on("#mx", closeSheet); on("#ma", openAd); on("#mp", () => { closeSheet(); usePass(true); }); on("#ml", () => { closeSheet(); fromGallery(); });
+  on("#mx", closeSheet); on("#ma", openAd); on("#mp", () => { closeSheet(); usePass(true); }); on("#ml", () => { closeSheet(); fromGallery(true); });
   on("#mb", async () => { const w = $("#mw", el).value.trim(); if (w.length < 3) return toast("Tell them why first."); if (await call("beg", { grp: S.group.id, why: w }, "Sent. Now they vote.")) closeSheet(); });
 }
 function openAd() {   // only counts once it has played to the end; closing it early uses nothing up

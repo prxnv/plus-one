@@ -155,5 +155,29 @@ const queue = {
     return busy = busy || navigator.locks.request("plusone-q", { ifAvailable: true }, run).finally(() => { busy = null; });
   },
 };
-return { pick, merge, queue };
+// When a video was really filmed, read from inside the file. The file's own date is no good: phones often reset it when a video is picked.
+async function filmed(f) {
+  const ok = (t) => (t > Date.UTC(2015, 0) && t < Date.now() + 864e5 ? t : null);
+  try {
+    if ((await kind(f)) === "webm") {   // DateUTC: nanoseconds since 2001
+      const b = new DataView(await f.slice(0, 65536).arrayBuffer()); for (let i = 0; i < b.byteLength - 11; i++) if (b.getUint16(i) === 0x4461 && b.getUint8(i + 2) === 0x88) return ok(Date.UTC(2001, 0) + Number(b.getBigInt64(i + 3) / 1000000n));
+      return null;
+    }
+    for (let at = 0, n = 0; at < f.size - 8 && n < 60; n++) {   // walk the boxes to "moov"
+      const h = new DataView(await f.slice(at, at + 16).arrayBuffer()); let size = h.getUint32(0); const name = String.fromCharCode(h.getUint8(4), h.getUint8(5), h.getUint8(6), h.getUint8(7));
+      if (size === 1) size = Number(h.getBigUint64(8)); if (!size) size = f.size - at; if (size < 8) break;
+      if (name === "moov") {
+        const u = new Uint8Array(await f.slice(at, at + Math.min(size, 16 * MB)).arrayBuffer()), v = new DataView(u.buffer), text = new TextDecoder("latin1").decode(u);
+        // iPhones write it out in full, and it survives sharing. A copy can carry its own date as well: the earliest one is the filming.
+        const own = [...text.matchAll(/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:?\d\d)/g)].map((x) => ok(Date.parse(x[1] + x[2].replace(/^([+-]\d\d)(\d\d)$/, "$1:$2")))).filter(Boolean);
+        if (own.length) return Math.min(...own);
+        const m = text.indexOf("mvhd"); if (m < 0) return null; const s = u[m + 4] === 1 ? Number(v.getBigUint64(m + 8)) : v.getUint32(m + 8);
+        return s ? ok((s - 2082844800) * 1000) : null;   // seconds since 1904
+      }
+      at += size;
+    }
+  } catch {}
+  return null;
+}
+return { pick, merge, queue, filmed };
 })();
