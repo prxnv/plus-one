@@ -11,7 +11,7 @@ const KINDS = { hat: "Hats", eye: "Glasses", hair: "Hair", beard: "Facial hair",
 const RARE = ["", "Common", "Rare", "Epic", "Legendary", "Golden"];
 const hash = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 // People who haven't made an icon yet get a simple one of their own, always the same.
-const lookOf = (p) => { const n = hash(p.id || p.name), l = p.look && p.look.b ? { ...p.look } : { b: "boy", s: n % 8, h: AV.free.hair[1 + (n >> 3) % 8], hc: (n >> 6) % 6 }; if (p.bday) l.hat = "bday"; return l; };
+const lookOf = (p) => { const l = p.look && p.look.b ? { ...p.look } : startLook(); if (p.bday) l.hat = "bday"; return l; };
 const tint = (a) => (AURA.all[a] ? `--au:${AURA.all[a][2]}` : "");
 const face = (p, cls = "") => { const l = lookOf(p), a = cls === "flat" ? "" : AURA.html(l.aura); return `<span class="av ${cls} ${a ? "au" : ""}" style="${tint(l.aura)}" aria-hidden="true">${AV.svg(l)}${a}</span>`; };
 const FXS = ["wave", "bounce", "pulse", "shine", "rainbow", "glitch", "float", "flicker"];
@@ -95,11 +95,12 @@ function dress(l, k, v) {
   else if (v === "") delete l[k]; else l[k] = v;
   return l;
 }
-function openLook(now, items, save, bday) {
+function openLook(now, items, save, bday, first) {   // first: signing up, so only what everybody has
   let l = { b: "boy", s: 3, h: "short", hc: 0, f: "none", ...now }, tab = "b"; if (String(l.h).includes(".")) l.hc = +String(l.h).split(".")[1];
   const mine = (k) => items.filter((i) => i[1] === k).map((i) => i[2] + (i[3] == null ? (k === "hair" || k === "beard" ? ".0" : "") : "." + i[3]));
   const T = { b: ["Body", () => [...BODY.map(([v]) => ["b", v]), ...mine("ch").map((v) => ["ch", v, 1])]], s: ["Skin", () => (l.ch ? [] : AV.skins.map((_, i) => ["s", i]))], h: ["Hair", () => AV.free.hair.map((v) => ["h", v])], hc: ["Hair colour", () => AV.colors.map((_, i) => ["hc", i])],
     f: ["Beard", () => AV.free.beard.map((v) => ["f", v])], hat: ["Hats"], eye: ["Glasses"], aura: ["Aura"], fx: ["Name"] };
+  if (first) ["hat", "eye", "aura", "fx"].forEach((k) => delete T[k]);
   const kindOf = { h: "hair", f: "beard" };
   const el = openSheet(`<main>${head("Your icon", "ix")}<div class="hero" id="lp"></div>${rail(Object.entries(T).map(([k, t]) => `<button data-t="${k}">${t[0]}</button>`).join(""), "tabs")}<div class="opts" id="lo"></div><div class="stick"><button class="btn" id="is">Save</button></div></main>`);
   const same = (k, v) => (k === "b" ? !l.ch && l.b === v : k === "h" || k === "f" ? (l.ch && !l.on ? "none" : bare(l[k])) === bare(v) : String(l[k] ?? "") === String(v ?? ""));
@@ -111,7 +112,7 @@ function openLook(now, items, save, bday) {
       const t = dress({ ...l }, k, v); if (k === "h" || k === "f") delete t.hat;
       const art = k === "fx" ? (v ? nameTag({ look: { fx: v, aura: l.aura }, name: "Aa" }) : "Off") : v === "" ? "Off" : k === "hc" ? `<i class="dot-c" style="background:${AV.colors[v]}"></i>` : k === "aura" ? face({ look: { ...l, aura: v } }) : AV.svg(t), name = k === "b" ? BODY.find((x) => x[0] === v)[1] : k === "s" || k === "hc" ? "" : v === "" ? "None" : w ? itemName(kindOf[k] || k, String(v).split(".")[0]).replace(/ name$/, "") : v === "none" ? "None" : FREE[v] || v[0].toUpperCase() + v.slice(1);
       return `<button class="opt ${w ? "won" : ""}" data-i="${i}" aria-pressed="${same(k, v)}" aria-label="${esc(name || (k === "s" ? "Skin " : "Colour ") + (+v + 1))}"><span class="art">${art}</span>${name ? `<span class="cap">${esc(name)}</span>` : ""}</button>`;
-    }).join("") + (tab === "s" && l.ch ? `<p class="dim small wide">Characters come with their own skin.</p>` : tab === "b" && !mine("ch").length ? `<p class="dim small wide">Characters you win from chests show up here too.</p>` : won.length || T[tab][1] ? "" : `<p class="dim small wide">Win these from your weekly chests.</p>`);
+    }).join("") + (tab === "s" && l.ch ? `<p class="dim small wide">Characters come with their own skin.</p>` : tab === "b" && !mine("ch").length && !first ? `<p class="dim small wide">Characters you win from chests show up here too.</p>` : won.length || T[tab][1] ? "" : `<p class="dim small wide">Win these from your weekly chests.</p>`);
     el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const [k, v] = all[b.dataset.i]; dress(l, k, v); draw(1); }));
   };
   el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; draw(); b.scrollIntoView({ inline: "center", block: "nearest", behavior: FX.still() ? "auto" : "smooth" }); }));
@@ -119,7 +120,7 @@ function openLook(now, items, save, bday) {
   $("#is", el).onclick = async () => { try { await save(l); closeSheet(); } catch (e) { toast(friendly(e)); } };
 }
 const pickMyIcon = () => openLook(lookOf({ ...S.me, bday: false }), S.me.items, async (l) => setState(await api.rpc("set_look", { new_look: l })), S.me.bday);
-const randomLook = () => { const r = (n) => Math.floor(Math.random() * n), g = r(2); return { b: g ? "girl" : "boy", s: r(8), h: AV.free.hair[1 + r(8)], hc: r(6), f: g ? "none" : AV.free.beard[r(5)] }; };
+const startLook = () => ({ b: "boy", s: 3, h: "short", hc: 0, f: "none" });   // everybody begins the same: male, tan, short black hair
 
 /* ---------- chests ---------- */
 let kindTab = "all";

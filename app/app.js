@@ -622,7 +622,7 @@ function openReview() {
 }
 
 /* ---------- sign in ---------- */
-let joining = true, newFace = randomLook();
+let joining = true, newFace = startLook();
 const linkCode = (location.search.match(/[?&]p=([A-Za-z0-9]{6})/) || [])[1]; if (linkCode) store.set("code", linkCode.toUpperCase());
 function renderAuth(app) {
   const first = !$(".auth", app), code = store.get("code") || "";
@@ -644,7 +644,7 @@ function renderAuth(app) {
   if (first) FX.enter($("main", app));
   if (joining) {
     bindCode(app);
-    $("#af").onclick = () => openLook(newFace, [], async (l) => { newFace = l; $("#af .av").outerHTML = face({ look: l }, "xl"); });
+    $("#af").onclick = () => openLook(newFace, [], async (l) => { newFace = l; $("#af .av").outerHTML = face({ look: l }, "xl"); }, false, true);
   }
   $("#aj").onclick = () => { joining = !joining; $("#app").innerHTML = ""; render(); };
   $("form", app).onsubmit = async (e) => {
