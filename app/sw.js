@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.3.9";
-const NOTES = "Join with or without a group code.";
+const VERSION = "1.4.0";
+const NOTES = "The menu no longer opens your gallery by accident, and the app stays upright.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",

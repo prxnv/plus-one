@@ -218,6 +218,22 @@ function render() {
 addEventListener("resize", () => { const n = $("nav"); n && FX.lens(n); ringUI && ringUI.redraw(); });
 const bar = (key, v, cls = "") => `<div class="bar ${cls}"><i data-bar="${key}" data-p="${Math.min(100, v * 100).toFixed(1)}"></i></div>`;
 const topBar = (title, back) => `<header class="top">${back ? `<button class="icon back" data-act="groups" aria-label="Your groups">${icon("back")}${S.groups.some((g) => g.id !== S.group.id && news(g)) ? '<i class="ping"></i>' : ""}</button>` : ""}<h1>${title}</h1><button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>`;
+// The menu bar always wins. iPhones sometimes hand a tap on it to whatever lies behind the glass, so this goes by where the finger is, not by what the phone thinks was hit.
+const menuTab = (x, y) => {
+  const n = $("#app > nav"); if (!n || openEl || $(".ask,.ch-o,.side:not(:has(.cam)) #turn")) return null;
+  const r = n.getBoundingClientRect(), t = [...n.querySelectorAll("[data-tab]")]; if (y < r.top - 4 || x < r.left - 16 || x > r.right + 16) return null;
+  return t[Math.max(0, Math.min(t.length - 1, Math.floor(((x - r.left) / r.width) * t.length)))];
+};
+let finger = null;
+document.addEventListener("touchstart", (e) => { const f = e.touches[0]; finger = e.touches.length === 1 ? { x: f.clientX, y: f.clientY, at: Date.now(), tab: menuTab(f.clientX, f.clientY) } : null; }, { capture: true, passive: true });
+document.addEventListener("touchend", (e) => {
+  if (!finger || !finger.tab || e.touches.length || e.target.closest("#dl,#dm")) return; const f = e.changedTouches[0];
+  if (Math.hypot(f.clientX - finger.x, f.clientY - finger.y) > 14 || !finger.tab.isConnected) return;   // that was a swipe
+  if (e.cancelable) e.preventDefault(); e.stopPropagation(); const b = finger.tab; finger = null; b.click();
+}, { capture: true, passive: false });
+document.addEventListener("click", (e) => {   // in case a click still gets through, and for a mouse
+  if (!e.isTrusted || !e.clientY || e.target.closest("nav,#dl,#dm")) return; const b = menuTab(e.clientX, e.clientY); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); }
+}, true);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   ({ groups: openGroups, gallery: fromGallery, missed: openMissed, bday: openBday, qtoday: () => requeue(+b.dataset.id), qdrop: async () => { await UP.queue.remove(+b.dataset.id); loadQueue(); }, yes: () => call("vote", { beg: b.dataset.id, yes: true }, "Voted yes"), no: () => call("vote", { beg: b.dataset.id, yes: false }, "Voted no"), settings: openSettings, record: () => (S.video_ok === false && !draft ? openCount() : openCamera()), draft: () => openReview(), update: doUpdate, notify: enablePush, who: () => (b.dataset.id === S.me.id ? pickMyIcon() : openPerson(b.dataset.id)) })[b.dataset.act](e);
@@ -684,7 +700,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.3.9";   // the same as VERSION in sw.js
+const APP = "1.4.0";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {
@@ -726,6 +742,15 @@ async function signOut() {
   try { const r = await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription(); if (sub) { await api.rpc("drop_sub", { sub_endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch {}
   store.set("state", null); S = null; talk = null; api.signOut(); closeSheet(); $("#app").innerHTML = ""; joining = false; render();
 }
+
+/* ---------- upright only ---------- */
+// Android can be locked. iPhones have no lock for web apps, so there the app asks for the phone to be turned back (not while the camera is open).
+function upright() {
+  const side = screen.orientation ? screen.orientation.type.startsWith("landscape") : Math.abs(window.orientation || 0) === 90;
+  document.documentElement.classList.toggle("side", side && matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 600);
+}
+try { screen.orientation.lock("portrait").catch(() => {}); } catch {}
+if (screen.orientation) screen.orientation.addEventListener("change", upright); addEventListener("orientationchange", upright); addEventListener("resize", upright); upright();
 
 /* ---------- go ---------- */
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(true); reg && reg.update().catch(() => {}); } });
