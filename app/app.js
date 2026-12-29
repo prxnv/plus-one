@@ -118,7 +118,7 @@ const api = !C.url || location.search.includes("demo") ? window.makeDemo() : mak
 
 /* ---------- state ---------- */
 let S = api.signedIn() ? store.get("state") : null, skew = 0, tab = "home", feedDay = 0, vs = null, installSkipped = false, update = null;
-function setState(s) { S = s; skew = s.now * 1000 - Date.now(); if (!api.demo) store.set("state", s); render(); tidyClips(); firstTour(); }
+function setState(s) { S = s; if (themeId() !== asked) applyTheme(); skew = s.now * 1000 - Date.now(); if (!api.demo) store.set("state", s); render(); tidyClips(); firstTour(); }
 async function refresh(quiet) {
   if (!api.signedIn()) return;
   try { setState(await api.rpc("get_state")); sendQueue(); } catch (e) { if (!quiet) toast(friendly(e)); }

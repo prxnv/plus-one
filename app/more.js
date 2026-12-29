@@ -336,8 +336,13 @@ async function openHistory() {
 }
 
 /* ---------- themes ---------- */
-const themeId = () => store.get("skin") || (store.get("theme") === "light" ? "white" : "black");
-function applyTheme() { const s = store.get("season") !== false && THEMES.season(new Date()); THEMES.apply(s || themeId()); theme = document.documentElement.dataset.theme; try { ringUI.redraw(); } catch {} }
+const themeId = () => {
+  const k = store.get("skin") || (store.get("theme") === "light" ? "white" : "black"), t = THEMES.all[k]; let mine = null;
+  try { mine = S && S.me.items; } catch {}   // at the very start nobody is loaded yet
+  return t && t[1] === "won" && mine && !mine.some((i) => i[1] === "theme" && i[2] === k) ? "black" : k;   // a won theme only shows while it's really yours
+};
+let asked = null;
+function applyTheme() { asked = themeId(); const s = store.get("season") !== false && THEMES.season(new Date()); THEMES.apply(s || themeId()); theme = document.documentElement.dataset.theme; try { ringUI.redraw(); } catch {} }
 function setTheme(id, e) {
   store.set("skin", id); if (store.get("season") !== false && THEMES.season(new Date())) { store.set("season", false); toast("Holiday theme off for now."); }
   sweep(() => { applyTheme(); if (ringUI) ringUI.redraw(); }, e);
