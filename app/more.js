@@ -279,7 +279,7 @@ async function openHistory() {
 
 /* ---------- themes ---------- */
 const themeId = () => store.get("skin") || (store.get("theme") === "light" ? "white" : "black");
-function applyTheme() { const s = store.get("season") !== false && THEMES.season(new Date()); THEMES.apply(s || themeId()); theme = document.documentElement.dataset.theme; }
+function applyTheme() { const s = store.get("season") !== false && THEMES.season(new Date()); THEMES.apply(s || themeId()); theme = document.documentElement.dataset.theme; try { ringUI.redraw(); } catch {} }
 function setTheme(id, e) {
   store.set("skin", id); if (store.get("season") !== false && THEMES.season(new Date())) { store.set("season", false); toast("Holiday theme off for now."); }
   sweep(() => { applyTheme(); if (ringUI) ringUI.redraw(); }, e);
