@@ -18,7 +18,7 @@ const FX = (() => {
     lit.push(S);
     function draw(cv, R0, bloom) {
       const x = cv.getContext("2d"), W = cv.width, k = W / 300, n = Math.max(1, S.n);
-      x.clearRect(0, 0, W, W); x.save(); x.scale(k, k); x.translate(150, 150); x.rotate(-Math.PI / 2);
+      x.clearRect(0, 0, W, W); x.save(); x.scale(k, k); x.translate(150, 150); if (!bloom) THEMES.inRing(x, S.n ? S.shown / S.n : 0); x.rotate(-Math.PI / 2);
       const R = 132, w = bloom ? 14 : 12, step = (2 * Math.PI) / n, room = step * R;
       const gap = n > 200 ? 0.9 : Math.min(6, Math.max(1.5, room * 0.24)), len = room - gap;
       x.lineCap = "round";
