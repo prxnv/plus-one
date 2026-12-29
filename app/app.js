@@ -68,7 +68,7 @@ function makeApi() {
     const life = ses.exp - Date.now();
     if (!force && life > 600000) return ses.access;
     refreshing ||= twice((ms) => auth("token?grant_type=refresh_token", { refresh_token: ses.refresh }, ms), 4000, 12000).then(save, (e) => {
-      if (e.status >= 400 && e.status < 500 && e.status !== 429) { save(null); S = null; render(); }
+      if (e.status >= 400 && e.status < 500 && e.status !== 429) { save(null); S = null; applyTheme(); render(); }
       throw e;
     }).finally(() => { refreshing = null; });
     if (!force && life > 60000) { refreshing.catch(() => {}); return ses.access; }   // still good for a while: renew it in the background
@@ -653,6 +653,7 @@ function renderAuth(app) {
     const bday = joining ? bdayVal(app) : ""; if (joining && !bday) { err.textContent = "Pick your birthday (day and month)."; return; }
     b.disabled = true; err.textContent = "";
     try {
+      if (joining) { store.set("skin", null); store.set("theme", null); applyTheme(); }   // a new account starts plain
       if (joining) await api.signUp(name, pw, { bday, code: lastCode, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); else await api.signIn(name, pw);
       store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) { store.set("tour", null); await call("set_look", { new_look: newFace }); }
     } catch (x) { if ($(".err", app)) { $(".err", app).textContent = friendly(x); b.disabled = false; const c = $("#code"); if (c && lastCode && /Database error saving|code not found|party full/.test(String(x.message))) { c.value = ""; c.oninput(); } } else toast(friendly(x)); }
@@ -683,7 +684,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.3.7";   // the same as VERSION in sw.js
+const APP = "1.3.8";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {

@@ -336,9 +336,11 @@ async function openHistory() {
 }
 
 /* ---------- themes ---------- */
+// Everybody began again on 29 December 2026: each phone forgets its old theme once
+if (store.get("fresh") !== 1) { ["skin", "theme", "season"].forEach((k) => store.set(k, null)); store.set("fresh", 1); }
 const themeId = () => {
   const k = store.get("skin") || (store.get("theme") === "light" ? "white" : "black"), t = THEMES.all[k]; let mine = null;
-  try { mine = S && S.me.items; } catch {}   // at the very start nobody is loaded yet
+  try { mine = S ? S.me.items : api.signedIn() ? null : []; } catch {}   // at the very start nobody is loaded yet
   return t && t[1] === "won" && mine && !mine.some((i) => i[1] === "theme" && i[2] === k) ? "black" : k;   // a won theme only shows while it's really yours
 };
 let lastSkin = null;
