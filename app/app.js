@@ -220,7 +220,7 @@ const bar = (key, v, cls = "") => `<div class="bar ${cls}"><i data-bar="${key}" 
 const topBar = (title, back) => `<header class="top">${back ? `<button class="icon back" data-act="groups" aria-label="Your groups">${icon("back")}${S.groups.some((g) => g.id !== S.group.id && news(g)) ? '<i class="ping"></i>' : ""}</button>` : ""}<h1>${title}</h1><button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>`;
 // The menu bar always wins. iPhones sometimes hand a tap on it to whatever lies behind the glass, so this goes by where the finger is, not by what the phone thinks was hit.
 const menuTab = (x, y) => {
-  const n = $("#app > nav"); if (!n || openEl || $(".ask,.ch-o,.side:not(:has(.cam)) #turn")) return null;
+  const n = $("#app > nav"); if (!n || openEl || $(".ask,.ch-o")) return null;
   const r = n.getBoundingClientRect(), t = [...n.querySelectorAll("[data-tab]")]; if (y < r.top - 4 || x < r.left - 16 || x > r.right + 16) return null;
   return t[Math.max(0, Math.min(t.length - 1, Math.floor(((x - r.left) / r.width) * t.length)))];
 };
@@ -742,15 +742,6 @@ async function signOut() {
   try { const r = await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription(); if (sub) { await api.rpc("drop_sub", { sub_endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch {}
   store.set("state", null); S = null; talk = null; api.signOut(); closeSheet(); $("#app").innerHTML = ""; joining = false; render();
 }
-
-/* ---------- upright only ---------- */
-// Android can be locked. iPhones have no lock for web apps, so there the app asks for the phone to be turned back (not while the camera is open).
-function upright() {
-  const side = screen.orientation ? screen.orientation.type.startsWith("landscape") : Math.abs(window.orientation || 0) === 90;
-  document.documentElement.classList.toggle("side", side && innerWidth > innerHeight && matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 600);
-}
-try { screen.orientation.lock("portrait").catch(() => {}); } catch {}
-if (screen.orientation) screen.orientation.addEventListener("change", upright); addEventListener("orientationchange", upright); addEventListener("resize", upright); upright();
 
 /* ---------- go ---------- */
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(true); reg && reg.update().catch(() => {}); } });
