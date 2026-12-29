@@ -118,7 +118,7 @@ const api = !C.url || location.search.includes("demo") ? window.makeDemo() : mak
 
 /* ---------- state ---------- */
 let S = api.signedIn() ? store.get("state") : null, skew = 0, tab = "home", feedDay = 0, vs = null, installSkipped = false, update = null;
-function setState(s) { S = s; skew = s.now * 1000 - Date.now(); if (!api.demo) store.set("state", s); render(); tidyClips(); }
+function setState(s) { S = s; skew = s.now * 1000 - Date.now(); if (!api.demo) store.set("state", s); render(); tidyClips(); firstTour(); }
 async function refresh(quiet) {
   if (!api.signedIn()) return;
   try { setState(await api.rpc("get_state")); sendQueue(); } catch (e) { if (!quiet) toast(friendly(e)); }
@@ -649,7 +649,7 @@ function renderAuth(app) {
     b.disabled = true; err.textContent = "";
     try {
       if (joining) await api.signUp(name, pw, { bday, code: lastCode, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); else await api.signIn(name, pw);
-      store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) await call("set_look", { new_look: newFace });
+      store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) { store.set("tour", null); await call("set_look", { new_look: newFace }); }
     } catch (x) { if ($(".err", app)) { $(".err", app).textContent = friendly(x); b.disabled = false; } else toast(friendly(x)); }
   };
 }
@@ -678,7 +678,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.3.4";   // the same as VERSION in sw.js
+const APP = "1.3.5";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {

@@ -170,6 +170,32 @@ function openAll(only = "all") {
   el.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { only = b.dataset.f; el.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); b.scrollIntoView({ inline: "center", block: "nearest", behavior: FX.still() ? "auto" : "smooth" }); }));
 }
 
+/* ---------- the quick guide: opens once by itself for everybody, and again from Settings ---------- */
+function tourCards() {
+  const pals = [S.me, ...S.friends].slice(0, 3), dots = (n) => `<i>${"<b></b>".repeat(n)}<em>${n}</em></i>`;
+  return [
+    [`<div class="t-bars">${[1, 2, 3, 4, 5].map(dots).join("")}</div>`, "One more every day", `Day 1 is 1 push-up. Day 2 is 2. Day ${S.total_days} is ${S.total_days}. Miss a day and you're out.`],
+    [`<div class="t-up"><span class="num">12</span><span class="btn">${icon("up")}Upload</span></div>`, "Film it, send it", "Tap Upload, film your push-ups and set how many you did. Split them up however you like before midnight."],
+    [`<div class="t-pals">${pals.map((p) => face(p, "xl")).join("")}</div>`, "Watch each other", "Everyone's videos are on the home screen, next to the chat. Tap a friend at the top to see their stats."],
+    [`<div class="t-box">${CHEST.box("ready")}</div>`, "Win chests", "Finish 7 days in a row to earn one. Inside are hats, auras, themes and more for your icon."],
+    [`<div class="t-box pass">${AV.item("pass", "pass")}</div>`, "Missed a day?", "You get one more day to fix it: use a Golden Pass, watch an ad (only once ever) or beg your group for votes."],
+  ];
+}
+function openTour() {
+  store.set("tour", 1);
+  const L = tourCards(), el = openSheet(`<main><div class="card tour"><button class="link t-skip">Skip</button><div class="t-rail">${L.map(([art, h, t], i) => `<section aria-label="${i + 1} of ${L.length}"><div class="t-art" aria-hidden="true">${art}</div><h2>${h}</h2><p class="dim">${t}</p></section>`).join("")}</div>
+    <div class="t-dots" aria-hidden="true">${"<i></i>".repeat(L.length)}</div><button class="btn t-next">Next</button></div></main>`, "tourbg");
+  const rail = $(".t-rail", el), next = $(".t-next", el), ds = el.querySelectorAll(".t-dots i"); let at = 0;
+  const show = () => { at = Math.max(0, Math.min(L.length - 1, Math.round(rail.scrollLeft / rail.clientWidth))); ds.forEach((d, i) => d.classList.toggle("on", i === at)); next.textContent = at === L.length - 1 ? "Let's go" : "Next"; $(".t-skip", el).style.visibility = at === L.length - 1 ? "hidden" : ""; };
+  rail.addEventListener("scroll", show, { passive: true }); show();
+  next.onclick = () => (at === L.length - 1 ? closeSheet() : rail.scrollTo({ left: (at + 1) * rail.clientWidth, behavior: FX.still() ? "auto" : "smooth" })); $(".t-skip", el).onclick = closeSheet;
+}
+let tourSoon = 0;
+function firstTour() {
+  if (api.demo || !S || store.get("tour") || tourSoon) return;
+  tourSoon = setTimeout(() => { tourSoon = 0; const f = document.activeElement; if (S && api.signedIn() && !store.get("tour") && !openEl && !document.hidden && tab === "home" && scrollY < 80 && !(f && /INPUT|TEXTAREA/.test(f.tagName))) openTour(); }, 1300);
+}
+
 /* ---------- missed days ---------- */
 const spare = () => S.me.items.some((i) => i[1] === "pass" && !i[4]);
 function openMissed() {
@@ -330,9 +356,9 @@ async function openSettings() {
     ${testing ? `<section><h2>Test tools</h2><div class="card pad0">${TESTS.map(([a, n, s]) => `<button class="set" data-test="${a}"><span>${n}<span class="dim small" style="display:block">${s}</span></span><b>Go</b></button>`).join("")}</div></section>` : ""}
     <section><h2>Theme</h2><div class="opts big">${Object.keys(THEMES.all).filter((k) => THEMES.all[k][1] === "basic" || own.includes(k)).map((k) => `<button class="opt ${own.includes(k) ? "won" : ""}" data-th="${k}" aria-pressed="${themeId() === k}"><span class="sw-b">${THEMES.swatch(k)}</span><span>${THEMES.all[k][0]}</span></button>`).join("")}</div><div class="card pad0">${sw("season", store.get("season") !== false, "Holiday themes", se ? THEMES.all[se][0] + " is on right now" : "Christmas, Ramadan, Diwali and more, on their days")}${sw("sound", store.get("sound") !== false, "Chest sounds", "")}</div></section>
     <section><h2>Notifications</h2><div class="card pad0"><button class="set" id="sn"><span>${on ? "Turned on for this phone" : "Turned off on this phone"}</span><b>${on ? "Send a test" : "Turn on"}</b></button></div>${PREFS.map(([t, l]) => `<p class="small lab" style="margin:18px 4px 0">${t}</p><div class="card pad0" style="margin-top:8px">${l.map(([k, n, s]) => sw(k, k in pf ? pf[k] : k !== "sets", n, s)).join("")}</div>`).join("")}</section>
-    <section><div class="card pad0"><button class="set" id="su"><span>App version ${APP}</span><b>Check for update</b></button><button class="set" id="so"><span>Sign out</span><span class="dim small">${esc(me.name)}</span></button></div></section></main>`);
+    <section><div class="card pad0"><button class="set" id="st"><span>How it works</span><b>Show me</b></button><button class="set" id="su"><span>App version ${APP}</span><b>Check for update</b></button><button class="set" id="so"><span>Sign out</span><span class="dim small">${esc(me.name)}</span></button></div></section></main>`);
   el.querySelectorAll("[data-test]").forEach((b) => (b.onclick = () => runTest(b.dataset.test)));
-  $("#sx", el).onclick = closeSheet; $("#si", el).onclick = pickMyIcon; $("#sb", el).onclick = openBday; $("#sn", el).onclick = enablePush; $("#su", el).onclick = checkUpdate; $("#so", el).onclick = signOut;
+  $("#sx", el).onclick = closeSheet; $("#si", el).onclick = pickMyIcon; $("#sb", el).onclick = openBday; $("#sn", el).onclick = enablePush; $("#su", el).onclick = checkUpdate; $("#st", el).onclick = openTour; $("#so", el).onclick = signOut;
   el.querySelectorAll("[data-th]").forEach((b) => (b.onclick = (e) => { setTheme(b.dataset.th, e); el.querySelectorAll("[data-th]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const s = $("[data-p=season]", el); s.checked = store.get("season") !== false; }));
   el.querySelectorAll("[data-p]").forEach((i) => (i.onchange = async (e) => {
     const k = i.dataset.p; if (k === "sound") return store.set("sound", i.checked); if (k === "season") { store.set("season", i.checked); sweep(() => { applyTheme(); ringUI && ringUI.redraw(); }, e); return; }
