@@ -456,7 +456,7 @@ let facing = "user";
 const sheet = $("#sheet");
 let openEl = null;
 function closeSheet() {
-  const el = openEl; if (!el) return; openEl = null; document.body.classList.remove("held");
+  const el = openEl; if (!el) return; openEl = null; document.body.classList.remove("held"); document.documentElement.classList.remove("cover");
   el.inert = true; el.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
   if (FX.still()) return el.remove();
   el.firstElementChild.closest(".cam") || $("main", el).animate([{ transform: "none" }, { transform: "translateY(60px) scale(.97)" }], { duration: 240, easing: "ease-in", fill: "forwards" });
@@ -464,7 +464,7 @@ function closeSheet() {
 }
 function openSheet(html, cls = "") {
   const el = document.createElement("div"), swap = openEl && openEl.className === ("full " + cls).trim(); el.className = ("full " + cls).trim(); el.innerHTML = html;
-  if (openEl) openEl.remove(); openEl = el; sheet.append(el); document.body.classList.add("held");
+  if (openEl) openEl.remove(); openEl = el; sheet.append(el); document.body.classList.add("held"); document.documentElement.classList.toggle("cover", !cls);
   if (swap || FX.still()) return el;
   el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   if (cls === "cam") $(".foot", el) && $(".foot", el).animate([{ transform: "translateY(60px)" }, { transform: "none" }], { duration: 560, easing: FX.SPRING });

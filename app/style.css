@@ -37,7 +37,10 @@ h2 { font-size: 26px; margin-bottom: 12px; }
 .dim { color: var(--dim); }
 .small { font-size: 14px; }
 main { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 120px); }
-#app { overflow-x: clip; }
+#app { overflow-x: clip; transition: opacity .2s; }
+/* Under a full page the home screen is really gone, so nothing can shine through while a theme changes. */
+.cover #app { opacity: 0; visibility: hidden; transition: opacity .26s, visibility 0s .26s; } .cover .full { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sweeping nav { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .wait { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 20px; }
 .orb, .spin { display: block; width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--well); border-top-color: var(--me); animation: turn 1s linear infinite; }
 .spin { width: 40px; height: 40px; border-width: 4px; }

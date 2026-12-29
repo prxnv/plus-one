@@ -22,7 +22,7 @@ const nameTag = (p, text) => {
 const LIST = { ...AV.items, aura: AURA.all };
 const itemName = (k, id) => (k === "pass" ? "Golden Pass" : k === "theme" ? (THEMES.all[id] || ["Theme"])[0] : ((LIST[k] || {})[id] || ["Mystery"])[0]);
 const itemRare = (k, id) => (k === "pass" ? 5 : k === "theme" ? (THEMES.all[id] || [0, 0, 1])[2] : ((LIST[k] || {})[id] || [0, 1])[1]) || 1;
-const itemArt = (k, id, c) => (k === "theme" ? THEMES.swatch(id) : k === "aura" ? AURA.icon(id) : AV.item(k, id, c == null ? undefined : +c));
+const itemArt = (k, id, c) => (k === "theme" ? THEMES.swatch(id) : k === "aura" ? face({ look: { ...lookOf(S.me), aura: id } }) : AV.item(k, id, c == null ? undefined : +c));
 const head = (t, id) => `<header class="top"><h1>${t}</h1><button class="icon" id="${id}" aria-label="Close">${icon("x")}</button></header>`;
 const groupName = (g) => g.name || "Plus One";
 const call = async (name, args, msg) => { try { setState(await api.rpc(name, args)); if (msg) toast(msg); return true; } catch (e) { toast(friendly(e)); return false; } };
@@ -84,7 +84,7 @@ function openLook(now, items, save, bday) {
     const won = tab in { b: 1, s: 1, hc: 1 } ? [] : mine(kindOf[tab] || tab).map((v) => [tab, v, 1]), free = T[tab][1] ? T[tab][1]() : [[tab, ""]], all = [...free, ...won];
     $("#lo", el).className = "opts" + (tab === "b" ? " three" : ""); $("#lo", el).innerHTML = (bday && tab === "hat" ? `<p class="dim small wide">It's your birthday, so you're wearing the birthday hat today.</p>` : "") + all.map(([k, v, w], i) => {
       const t = { ...l, [k]: v }; if (k === "ch" || (k !== "hat" && k !== "eye")) { if (k !== "ch" && k !== "aura" && k !== "fx") { delete t.ch; if (k !== "b") delete t.hat; } }
-      const art = k === "fx" ? (v ? nameTag({ look: { fx: v, aura: l.aura }, name: "Aa" }) : "Off") : v === "" ? "Off" : k === "hc" ? `<i class="dot-c" style="background:${AV.colors[v]}"></i>` : k === "aura" ? AURA.icon(v) : AV.svg(t), name = k === "b" ? BODY.find((x) => x[0] === v)[1] : k === "s" || k === "hc" ? "" : v === "" ? "None" : w ? itemName(kindOf[k] || k, String(v).split(".")[0]).replace(/ name$/, "") : v === "none" ? "None" : FREE[v] || v[0].toUpperCase() + v.slice(1);
+      const art = k === "fx" ? (v ? nameTag({ look: { fx: v, aura: l.aura }, name: "Aa" }) : "Off") : v === "" ? "Off" : k === "hc" ? `<i class="dot-c" style="background:${AV.colors[v]}"></i>` : k === "aura" ? face({ look: { ...l, aura: v } }) : AV.svg(t), name = k === "b" ? BODY.find((x) => x[0] === v)[1] : k === "s" || k === "hc" ? "" : v === "" ? "None" : w ? itemName(kindOf[k] || k, String(v).split(".")[0]).replace(/ name$/, "") : v === "none" ? "None" : FREE[v] || v[0].toUpperCase() + v.slice(1);
       return `<button class="opt ${w ? "won" : ""}" data-i="${i}" aria-pressed="${same(k, v)}" aria-label="${esc(name || (k === "s" ? "Skin " : "Colour ") + (+v + 1))}"><span class="art">${art}</span>${name ? `<span class="cap">${esc(name)}</span>` : ""}</button>`;
     }).join("") + (won.length || T[tab][1] ? "" : `<p class="dim small wide">Win these from your weekly chests.</p>`);
     el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const [k, v] = all[b.dataset.i]; if (v === "") delete l[k]; else l[k] = v; if (k === "b") l.f = v === "girl" ? "none" : l.f; if ("bshf".includes(k) || k === "hc") delete l.ch; draw(1); }));
@@ -111,10 +111,10 @@ function renderChest(m) {
       <div class="week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i class="${i < me.week_days || (n && !free) ? "y" : ""}"></i>`).join("")}</div>
       <p class="dim small">${free ? "You keep whatever is inside. After this, finish 7 days in a row to earn more." : "Finish 7 days in a row to earn one."}</p>${me.goal ? `<div class="goal"><div class="row small"><span class="grow">Next bonus chest</span><span class="dim">${fmt(me.total)} of ${fmt(me.goal)} push-ups</span></div><div class="bar"><i style="width:${Math.min(100, me.total / me.goal * 100)}%"></i></div></div>` : ""}${n ? `<button class="btn" id="cg">Open</button>` : ""}</div>
     ${pass ? `<div class="card gold row"><span class="pic">${AV.item("pass", "pass")}</span><span class="grow"><b>Golden Pass${pass > 1 ? " x" + pass : ""}</b><span class="dim small">Skip one day. It still counts.</span></span><button class="btn mini" id="cu">Use</button></div>` : ""}
-    <section><div class="row"><h2 class="grow" style="margin:0">Yours</h2><span class="dim small">${have} of ${total}</span></div>
+    <section><div class="row"><h2 class="grow" style="margin:0">Yours</h2><button class="link see" id="ca">All ${total}</button></div><p class="dim small" style="margin:0">You have ${have} of ${total}.</p>
       ${it.length ? `${rail(["all", ...kinds].map((k) => `<button data-k="${k}" aria-pressed="${k === kindTab}">${k === "all" ? "All" : KINDS[k]}</button>`).join(""))}<div class="opts big">${it.filter((i) => kindTab === "all" || i[1] === kindTab).map((i) => { const v = i[2] + (i[3] == null ? "" : "." + i[3]); return `<button class="opt won r${itemRare(i[1], i[2])}" data-e="${i[1]}|${esc(v)}" aria-pressed="${worn(i[1], v)}">${itemArt(i[1], i[2], i[3])}<span>${esc(itemName(i[1], i[2]))}</span></button>`; }).join("")}</div><p class="dim small">Tap something to wear it. Tap again to take it off.</p>` : `<div class="card dim" style="margin-top:12px">Everything you win lands here, and you can wear it straight away.</div>`}</section>`)) return;
   const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; };
-  bindRail(m); on("#ci", openOdds); on("#cg", () => openChest()); on("#co", () => n && openChest()); on("#cb", () => openChest(true)); on("#cu", () => usePass(false));
+  bindRail(m); on("#ci", openOdds); on("#ca", () => openAll()); on("#cg", () => openChest()); on("#co", () => n && openChest()); on("#cb", () => openChest(true)); on("#cu", () => usePass(false));
   m.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { kindTab = b.dataset.k; renderChest(m); }));
   m.querySelectorAll("[data-e]").forEach((b) => (b.onclick = (e) => { const [k, v] = b.dataset.e.split("|"); wear(k, v, e); }));
 }
@@ -140,9 +140,19 @@ function openChest(birthday = false) {
 function openOdds() {
   const p = S.me.odds, r = [0, 0.56, 0.28, 0.12, 0.04], el = openSheet(`<main>${head("What you can win", "ox")}
     <div class="card gold"><div class="row"><span class="pic">${AV.item("pass", "pass")}</span><span class="grow"><b>Golden Pass</b><span class="dim small">One day off. It still counts as done.</span></span><span class="num odd">${pct(p)}</span></div><p class="dim small" style="margin-top:12px">Tuned to your group, so there's about an 80% chance that someone wins one this year. Nobody might. Someone might win two.</p></div>
-    <div class="card">${[4, 3, 2, 1].map((k) => `<div class="odds r${k}"><b class="grow">${RARE[k]}</b><i style="--w:${r[k] * 90}%"></i><span class="num">${pct(r[k] * (1 - p))}</span></div>`).join("")}</div>
-    <section><h2>In every chest</h2><div class="opts big">${Object.keys(KINDS).map((k) => { const ids = k === "theme" ? Object.keys(THEMES.all).filter((i) => THEMES.all[i][1] === "won") : Object.keys(LIST[k]); return `<div class="opt">${itemArt(k, ids[hash(k) % ids.length], 4)}<span>${KINDS[k]}</span><span class="dim">${ids.length}</span></div>`; }).join("")}</div></section>
-    <section><h2>Good to know</h2><div class="card list facts"><p>You never get the same thing twice.</p><p>20 chests without a Legendary? The next one is Legendary for sure.${S.me.dry ? ` You're at ${Math.min(20, S.me.dry)}.` : ""}</p><p>You also get a chest at 100, 500, 1,000, 2,500, 5,000 and 10,000 push-ups, and at more big numbers after that.</p><p>A birthday chest is always Rare or better.</p><p>Colours are random.</p></div></section></main>`); $("#ox", el).onclick = closeSheet;
+    <div class="card">${[4, 3, 2, 1].map((k) => `<div class="odds r${k}"><b class="grow rt r${k}"><span>${RARE[k]}</span></b><i style="--w:${r[k] * 90}%"></i><span class="num">${pct(r[k] * (1 - p))}</span></div>`).join("")}</div>
+    <section><h2>In every chest</h2><div class="opts big">${Object.keys(KINDS).map((k) => { const ids = idsOf(k); return `<button class="opt" data-all="${k}">${itemArt(k, ids[hash(k) % ids.length], 4)}<span>${KINDS[k]}</span><span class="dim">${ids.length}</span></button>`; }).join("")}</div><button class="btn quiet" id="oa">See everything</button></section>
+    <section><h2>Good to know</h2><div class="card facts">${[["No repeats", "You never get the same thing twice."], ["Legendary guarantee", "20 chests without one? The next is Legendary for sure.", Math.min(20, S.me.dry || 0) + "/20"], ["Bonus chests", "At 100, 500, 1,000, 2,500, 5,000 and 10,000 push-ups, and more after that."], ["Birthday chest", "Always Rare or better."], ["Colours", "Picked at random from 12."]].map(([h, x, n]) => `<div class="fact"><div class="grow"><b>${h}</b><span class="dim small">${x}</span></div>${n ? `<span class="num">${n}</span>` : ""}</div>`).join("")}</div></section></main>`); el.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => openAll(b.dataset.all))); $("#oa", el).onclick = () => openAll(); $("#ox", el).onclick = closeSheet;
+}
+
+// Everything there is to win, by rarity.
+const idsOf = (k) => (k === "theme" ? Object.keys(THEMES.all).filter((i) => THEMES.all[i][1] === "won") : Object.keys(LIST[k]));
+function openAll(only = "all") {
+  const own = new Map(S.me.items.map((i) => [i[1] + i[2], i[3]])), all = Object.keys(KINDS).flatMap((k) => idsOf(k).map((id) => [k, id, itemRare(k, id)])), have = all.filter(([k, id]) => own.has(k + id)).length;
+  const el = openSheet(`<main>${head("Everything", "ax")}<p class="dim">You have ${have} of ${all.length}.</p>${rail(["all", ...Object.keys(KINDS)].map((k) => `<button data-f="${k}" aria-pressed="${k === only}">${k === "all" ? "All" : KINDS[k]}</button>`).join(""))}<div id="al"></div></main>`);
+  const draw = () => { $("#al", el).innerHTML = [4, 3, 2, 1].map((r) => { const l = all.filter((i) => i[2] === r && (only === "all" || i[0] === only)), n = l.filter(([k, id]) => own.has(k + id)).length; return l.length ? `<section class="rare"><div class="row"><h2 class="grow rt r${r}"><span>${RARE[r]}</span></h2><span class="dim small">${n} of ${l.length}</span></div><div class="opts big">${l.map(([k, id]) => { const c = own.get(k + id), got = own.has(k + id); return `<div class="opt r${r} ${got ? "won" : ""}">${itemArt(k, id, c == null ? (hash(id) % 12) : c)}<span>${esc(itemName(k, id))}</span>${got ? `<em aria-label="Yours">${icon("tick")}</em>` : ""}</div>`; }).join("")}</div></section>` : ""; }).join(""); };
+  draw(); bindRail(el); $("#ax", el).onclick = closeSheet;
+  el.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { only = b.dataset.f; el.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); b.scrollIntoView({ inline: "center", block: "nearest", behavior: FX.still() ? "auto" : "smooth" }); }));
 }
 
 /* ---------- missed days ---------- */
@@ -277,7 +287,8 @@ function setTheme(id, e) {
 function sweep(go, e) {   // the new colours spread out in a circle from where you tapped
   if (FX.still() || !document.startViewTransition) return go();
   const q = e && e.target ? e.target.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }, x = q.left + q.width / 2, y = q.top + q.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(go).ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 700, easing: "cubic-bezier(.5,0,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+  const root = document.documentElement, vt = (root.classList.add("sweeping"), document.startViewTransition(go)); vt.finished.finally(() => root.classList.remove("sweeping"));
+  vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 700, easing: "cubic-bezier(.5,0,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
 }
 
 /* ---------- settings ---------- */
