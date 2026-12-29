@@ -678,6 +678,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
+const APP = "1.3.3";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {
@@ -689,11 +690,29 @@ async function startWorker() {
     reg.addEventListener("updatefound", () => { const w = reg.installing; w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) foundUpdate(w); }); });
   } catch {}
 }
-function doUpdate() { if (reg && reg.waiting) { updating = true; reg.waiting.postMessage("activate"); } }
-async function checkUpdate() {
-  if (!reg) return toast("Updates work once the app is online.");
-  try { await reg.update(); } catch { return toast("No connection. Try again in a moment."); }
-  setTimeout(() => { if (update || reg.waiting || reg.installing) { closeSheet(); tab = "home"; render(); } else toast("You have the latest version."); }, 1500);
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function doUpdate() {
+  if (reg && reg.waiting) { updating = true; reg.waiting.postMessage("activate"); await wait(4000); }   // the page reloads by itself when that works
+  // The phone's own way got stuck: throw the old copy away and load everything fresh. Sign-in and waiting videos are kept somewhere else.
+  toast("Updating…"); const all = ["./", ...[...document.querySelectorAll("script[src],link[rel=stylesheet]")].map((x) => x.src || x.href)];
+  try { await Promise.all(all.map((u) => timed(u, { cache: "reload" }, 15000))); } catch { return toast("No connection. Try again in a moment."); }
+  try { for (const k of await caches.keys()) if (k.startsWith("shell-")) await caches.delete(k); if (reg) await Promise.race([reg.unregister(), wait(3000)]); } catch {}
+  location.reload();
+}
+// What the server has right now, asked directly
+async function newest() {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  try { const s = await (await fetch("sw.js?now=" + Date.now(), { cache: "no-store", signal: c.signal })).text(), g = (k) => (s.match(new RegExp("const " + k + ' = "([^"]*)"')) || [])[1]; return { version: g("VERSION"), notes: g("NOTES") }; } finally { clearTimeout(t); }
+}
+async function checkUpdate(e) {
+  const b = $("b", e.currentTarget), el = openEl, was = b.textContent, say = (t) => (b.textContent = t); if (b.dataset.on) return; b.dataset.on = 1; say("Checking…");
+  try {
+    const live = await newest(); if (!live.version) throw 0;
+    if (APP === live.version) return toast(`You're on ${APP}, the newest version.`);
+    say(`Getting ${live.version}…`); reg && reg.update().catch(() => {});
+    for (let i = 0; reg && i < 40 && !reg.waiting; i++) await wait(500);
+    update = live; if (openEl === el) { closeSheet(); tab = "home"; render(); scrollTo(0, 0); }
+  } catch { toast("No connection. Try again in a moment."); } finally { say(was); delete b.dataset.on; }
 }
 
 /* ---------- settings ---------- */

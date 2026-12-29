@@ -1,13 +1,25 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.3.2";
-const NOTES = "Fixed: creating a group. Taps are answered straight away and never make duplicates.";
+const VERSION = "1.3.3";
+const NOTES = "Fixed: creating groups, and updates that got stuck.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
   "inter.woff2", "barlow-condensed-latin-600-normal.woff2", "barlow-condensed-latin-700-normal.woff2", "icon-192.png", "icon-180.png"];
 
+// Every file gets a time limit and three tries, so a dead connection can't leave an update stuck half way.
+// The version in the address makes sure it's this version's file and not an older copy kept somewhere in between.
+async function grab(c, f) {
+  for (const ms of [8000, 15000, 30000]) {
+    const a = new AbortController(), t = setTimeout(() => a.abort(), ms);
+    try {
+      const r = await fetch(f + "?v=" + VERSION, { cache: "reload", signal: a.signal }), b = await r.arrayBuffer();
+      if (r.ok) return await c.put(f, new Response(b, { headers: { "Content-Type": r.headers.get("Content-Type") || "" } }));
+    } catch {} finally { clearTimeout(t); }
+  }
+  throw new Error("Could not fetch " + f);
+}
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => grab(c, f)))));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
