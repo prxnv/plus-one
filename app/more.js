@@ -145,7 +145,7 @@ function renderChest(m) {
 }
 async function wear(k, v, e) {
   if (k === "theme") { setTheme(themeId() === v ? "black" : v, e); return render(); }
-  const l = lookOf({ ...S.me, bday: false }), key = KEY[k]; hairy = k === "hair" || k === "beard";
+  const l = lookOf({ ...S.me, bday: false }), key = KEY[k], hairy = k === "hair" || k === "beard";
   if (worn(k, v)) dress(l, key, key === "h" ? (l.ch ? "none" : "short") : key === "f" ? "none" : ""); else { if (hairy && v.includes(".")) dress(l, "hc", +v.split(".")[1]); dress(l, key, v); }
   if (S.me.bday && k === "hat") toast("It's your birthday, so the birthday hat stays on today."); await call("set_look", { new_look: l });
 }
