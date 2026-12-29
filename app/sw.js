@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
 const VERSION = "1.3.0";
-const NOTES = "All new 3D icons, and legendaries that really shine.";
+const NOTES = "All new 3D icons, plus two legendary themes: Elderwood and Clockwork.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
