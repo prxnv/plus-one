@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.3.6";
-const NOTES = "New: a quick guide, any colour for hair, and hair on characters.";
+const VERSION = "1.3.7";
+const NOTES = "A very important message has arrived.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
@@ -29,7 +29,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.endsWith(".mp4")) return;   // videos go straight to the network, iPhones ask for them in pieces
   if (u.pathname.includes("/art/")) {   // icon pictures: kept on the phone after the first look. Rename this cache if a picture changes.
     e.respondWith((async () => {
       const c = await caches.open("art-1"), hit = await c.match(e.request); if (hit) return hit;

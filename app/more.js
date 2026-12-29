@@ -219,11 +219,17 @@ function openMissed() {
   on("#mx", closeSheet); on("#ma", openAd); on("#mp", () => { closeSheet(); usePass(true); }); on("#ml", () => { closeSheet(); fromGallery(); });
   on("#mb", async () => { const w = $("#mw", el).value.trim(); if (w.length < 3) return toast("Tell them why first."); if (await call("beg", { grp: S.group.id, why: w }, "Sent. Now they vote.")) closeSheet(); });
 }
-function openAd() {
-  const el = openSheet(`<div class="ad"><video id="av" src="ad.mp4" playsinline autoplay></video><p id="at"></p></div>`, "cam"), v = $("#av", el); let over = false;
-  const end = async () => { if (over) return; over = true; if (await call("watch_ad", {}, "You're back in. Don't miss another one.")) closeSheet(); else closeSheet(); };
-  v.onended = end; v.onerror = () => { v.remove(); let n = 15; const t = $("#at", el); const f = () => { if (!el.isConnected) return; if (n < 1) return end(); t.textContent = `Ad break. ${n--}`; setTimeout(f, 1000); }; f(); };
-  const p = v.play(); if (p) p.catch(() => { v.controls = true; });
+function openAd() {   // only counts once it has played to the end; closing it early uses nothing up
+  const el = openSheet(`<div class="ad"><video id="av" src="${(window.ART && window.ART.ad) || "ad.mp4"}" playsinline preload="auto" disablepictureinpicture></video><p id="at">Loading…</p><button class="btn" id="ago" hidden>Play</button><button class="icon ad-x" id="ax" aria-label="Close">${icon("x")}</button><span class="ad-n" id="an2"></span></div>`, "cam");
+  const v = $("#av", el), t = $("#at", el), go = $("#ago", el), n = $("#an2", el); let over = false, broken = false;
+  const end = async () => { if (over || !el.isConnected) return; over = true; v.pause(); await call("watch_ad", {}, "You're back in. Don't miss another one."); closeSheet(); };
+  const play = () => { go.hidden = true; const p = v.play(); if (p) p.catch(() => { if (!broken && el.isConnected) { t.textContent = ""; go.hidden = false; } }); };
+  const wake = () => { if (!el.isConnected) return document.removeEventListener("visibilitychange", wake); if (!document.hidden && !over && !broken) play(); };
+  v.onplaying = () => { t.textContent = ""; go.hidden = true; }; v.onwaiting = () => { t.textContent = "Loading…"; };
+  v.ontimeupdate = () => { if (v.duration) n.textContent = Math.max(0, Math.ceil(v.duration - v.currentTime)); }; v.onended = end; go.onclick = play;
+  v.onerror = () => { if (broken) return; broken = true; v.remove(); go.hidden = true; let k = 15; const f = () => { if (!el.isConnected) return; if (k < 1) return end(); t.textContent = `Ad break. ${k--}`; setTimeout(f, 1000); }; f(); };   // the video can't be loaded: wait it out instead
+  $("#ax", el).onclick = async () => { v.pause(); if (await ask("Leave the ad?", "You're not back in until it finishes. You can start it again until midnight.", "Leave")) { over = true; closeSheet(); } else if (!over && !broken) play(); };
+  document.addEventListener("visibilitychange", wake); play();
 }
 const begCard = (b) => {
   const p = person(b.user), mine = b.user === S.me.id, h = Math.max(0, Math.ceil((b.ends * 1000 - now()) / 36e5)); if (!p) return "";
