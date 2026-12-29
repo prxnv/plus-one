@@ -203,8 +203,8 @@ function openTour() {
   next.onclick = () => (at === L.length - 1 ? closeSheet() : rail.scrollTo({ left: (at + 1) * rail.clientWidth, behavior: FX.still() ? "auto" : "smooth" })); $(".t-skip", el).onclick = closeSheet;
 }
 /* ---------- the people behind it ---------- */
-const TEAM = [["pranav", "Pranav", "CEO", "Head of Claude Prompting"], ["vedant", "Vedant", "CFO", "Head of Marketing"], ["jamal", "Jamal", "VP", "Head of Strategy"]];
-const teamList = () => TEAM.map(([f, n, a, b]) => `<div class="mateb"><img src="${(window.ART && window.ART["team-" + f]) || `art/team-${f}.webp`}" alt="" width="84" height="84" loading="lazy"><div class="grow"><b class="tn">${n}</b><b>${a}</b><p class="dim small">${b}</p></div></div>`).join("");
+const TEAM = [["pranav", "Pranav", "CEO", "Head of Claude Prompting"], ["vedant", "Vedant", "CFO", ""], ["jamal", "Jamal", "VP", "Head of Strategy"]];
+const teamList = () => TEAM.map(([f, n, a, b]) => `<div class="mateb"><img src="${(window.ART && window.ART["team-" + f]) || `art/team-${f}.webp`}" alt="" width="84" height="84" loading="lazy"><div class="grow"><b class="tn">${n}</b><b>${a}</b>${b ? `<p class="dim small">${b}</p>` : ""}</div></div>`).join("");
 let tourSoon = 0;
 function firstTour() {
   if (api.demo || !S || store.get("tour") || tourSoon) return;
