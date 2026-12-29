@@ -3,7 +3,7 @@
 :root[data-theme=light]{--gold:#8a6200}
 .av{overflow:hidden}.av svg{width:100%;height:100%;display:block}.av.sm{width:30px;height:30px;font-size:14px}.av.none{background:none!important;box-shadow:none!important}
 .av.au{overflow:visible;box-shadow:none!important}.av.au>svg{border-radius:50%}
-#mates{padding:30px 16px 12px;margin-top:-34px;pointer-events:none}#mates .mate{pointer-events:auto}.gone .aura{display:none}
+#mates{position:relative;padding:30px 16px 12px;margin-top:-34px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}#bar0{position:relative;z-index:2}.gone .aura{display:none}
 .nm{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-weight:600}
 .nm i{font-style:normal;display:inline-block}.nm.tint{color:var(--au);text-shadow:0 0 10px color-mix(in srgb,var(--au) 50%,transparent);padding:14px;margin:-14px;max-width:calc(100% + 28px)}
 :root[data-theme=light] .nm.tint{color:color-mix(in srgb,var(--au) 55%,#000);text-shadow:none}

@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.3.3";
-const NOTES = "Fixed: creating groups, and updates that got stuck.";
+const VERSION = "1.3.4";
+const NOTES = "Fixed: swiping through everyone on iPhone, creating groups, and stuck updates.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
