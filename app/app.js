@@ -747,7 +747,7 @@ async function signOut() {
 // Android can be locked. iPhones have no lock for web apps, so there the app asks for the phone to be turned back (not while the camera is open).
 function upright() {
   const side = screen.orientation ? screen.orientation.type.startsWith("landscape") : Math.abs(window.orientation || 0) === 90;
-  document.documentElement.classList.toggle("side", side && matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 600);
+  document.documentElement.classList.toggle("side", side && innerWidth > innerHeight && matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 600);
 }
 try { screen.orientation.lock("portrait").catch(() => {}); } catch {}
 if (screen.orientation) screen.orientation.addEventListener("change", upright); addEventListener("orientationchange", upright); addEventListener("resize", upright); upright();
