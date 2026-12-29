@@ -1,9 +1,9 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.2.5";
-const NOTES = "Test mode: everything is unlocked. Tap anything in the catalogue to wear it.";
+const VERSION = "1.3.0";
+const NOTES = "All new 3D icons, and legendaries that really shine.";
 
 const CACHE = "shell-" + VERSION;
-const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
+const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
   "inter.woff2", "barlow-condensed-latin-600-normal.woff2", "barlow-condensed-latin-700-normal.woff2", "icon-192.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
