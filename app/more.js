@@ -202,6 +202,12 @@ function openTour() {
   rail.addEventListener("scroll", show, { passive: true }); show();
   next.onclick = () => (at === L.length - 1 ? closeSheet() : rail.scrollTo({ left: (at + 1) * rail.clientWidth, behavior: FX.still() ? "auto" : "smooth" })); $(".t-skip", el).onclick = closeSheet;
 }
+/* ---------- the people behind it ---------- */
+const TEAM = [["pranav", "Pranav", "CEO", "Head of Claude Prompting"], ["vedant", "Vedant", "CFO", "Head of Marketing"], ["jamal", "Jamal", "VP", "Head of Strategy"]];
+function openTeam() {
+  const el = openSheet(`<main>${head("The team", "tx")}<div class="team">${TEAM.map(([f, n, a, b]) => `<div class="card"><img src="${(window.ART && window.ART["team-" + f]) || `art/team-${f}.webp`}" alt="${n}" width="132" height="132"><div class="grow"><h2>${n}</h2><b>${a}</b><p class="dim small">${b}</p></div></div>`).join("")}</div></main>`);
+  $("#tx", el).onclick = closeSheet;
+}
 let tourSoon = 0;
 function firstTour() {
   if (api.demo || !S || store.get("tour") || tourSoon) return;
@@ -381,9 +387,9 @@ async function openSettings() {
     ${testing ? `<section><h2>Test tools</h2><div class="card pad0">${TESTS.map(([a, n, s]) => `<button class="set" data-test="${a}"><span>${n}<span class="dim small" style="display:block">${s}</span></span><b>Go</b></button>`).join("")}</div></section>` : ""}
     <section><h2>Theme</h2><div class="opts big">${Object.keys(THEMES.all).filter((k) => THEMES.all[k][1] === "basic" || own.includes(k)).map((k) => `<button class="opt ${own.includes(k) ? "won" : ""}" data-th="${k}" aria-pressed="${themeId() === k}"><span class="sw-b">${THEMES.swatch(k)}</span><span>${THEMES.all[k][0]}</span></button>`).join("")}</div><div class="card pad0">${sw("season", store.get("season") !== false, "Holiday themes", se ? THEMES.all[se][0] + " is on right now" : "Christmas, Ramadan, Diwali and more, on their days")}${sw("sound", store.get("sound") !== false, "Chest sounds", "")}</div></section>
     <section><h2>Notifications</h2><div class="card pad0"><button class="set" id="sn"><span>${on ? "Turned on for this phone" : "Turned off on this phone"}</span><b>${on ? "Send a test" : "Turn on"}</b></button></div>${PREFS.map(([t, l]) => `<p class="small lab" style="margin:18px 4px 0">${t}</p><div class="card pad0" style="margin-top:8px">${l.map(([k, n, s]) => sw(k, k in pf ? pf[k] : k !== "sets", n, s)).join("")}</div>`).join("")}</section>
-    <section><div class="card pad0"><button class="set" id="st"><span>How it works</span><b>Show me</b></button><button class="set" id="su"><span>App version ${APP}</span><b>Check for update</b></button><button class="set" id="so"><span>Sign out</span><span class="dim small">${esc(me.name)}</span></button></div></section></main>`);
+    <section><div class="card pad0"><button class="set" id="st"><span>How it works</span><b>Show me</b></button><button class="set" id="su"><span>App version ${APP}</span><b>Check for update</b></button><button class="set" id="sm"><span>See the team</span></button><button class="set" id="so"><span>Sign out</span><span class="dim small">${esc(me.name)}</span></button></div></section></main>`);
   el.querySelectorAll("[data-test]").forEach((b) => (b.onclick = () => runTest(b.dataset.test)));
-  $("#sx", el).onclick = closeSheet; $("#si", el).onclick = pickMyIcon; $("#sb", el).onclick = openBday; $("#sn", el).onclick = enablePush; $("#su", el).onclick = checkUpdate; $("#st", el).onclick = openTour; $("#so", el).onclick = signOut;
+  $("#sx", el).onclick = closeSheet; $("#si", el).onclick = pickMyIcon; $("#sb", el).onclick = openBday; $("#sn", el).onclick = enablePush; $("#su", el).onclick = checkUpdate; $("#st", el).onclick = openTour; $("#sm", el).onclick = openTeam; $("#so", el).onclick = signOut;
   el.querySelectorAll("[data-th]").forEach((b) => (b.onclick = (e) => { setTheme(b.dataset.th, e); el.querySelectorAll("[data-th]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const s = $("[data-p=season]", el); s.checked = store.get("season") !== false; }));
   el.querySelectorAll("[data-p]").forEach((i) => (i.onchange = async (e) => {
     const k = i.dataset.p; if (k === "sound") return store.set("sound", i.checked); if (k === "season") { store.set("season", i.checked); sweep(() => { applyTheme(); ringUI && ringUI.redraw(); }, e); return; }
