@@ -25,7 +25,12 @@ const itemRare = (k, id) => (k === "pass" ? 5 : k === "theme" ? (THEMES.all[id] 
 const itemArt = (k, id, c) => (k === "theme" ? THEMES.swatch(id) : k === "aura" ? face({ look: { ...lookOf(S.me), aura: id } }) : AV.item(k, id, c == null ? undefined : +c));
 const head = (t, id) => `<header class="top"><h1>${t}</h1><button class="icon" id="${id}" aria-label="Close">${icon("x")}</button></header>`;
 const groupName = (g) => g.name || "Plus One";
-const call = async (name, args, msg) => { try { setState(await api.rpc(name, args)); if (msg) toast(msg); return true; } catch (e) { toast(friendly(e)); return false; } };
+const flying = new Set();   // the same request is never sent twice at once, however often a button is tapped
+const call = async (name, args, msg, err = toast) => {
+  const k = name + JSON.stringify(args || {}); if (flying.has(k)) return false; flying.add(k);
+  try { setState(await api.rpc(name, args)); if (msg) toast(msg); return true; } catch (e) { err(friendly(e)); return false; } finally { flying.delete(k); }
+};
+const sameName = (a, b) => [a, b].map((t) => (t || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase()).reduce((x, y) => x === y);
 
 // Our own yes/no box. With a value it asks for text instead. Resolves to true, the text, or null.
 function ask(title, text, ok, value) {
@@ -58,13 +63,23 @@ const news = (g) => g.begs || (seen[g.id] !== undefined && g.rev > seen[g.id]);
 function openGroups() {
   const el = openSheet(`<main>${head("Your groups", "gx")}<p class="dim small">One upload counts in every group.</p>
     ${S.groups.map((g) => `<button class="card group" data-g="${g.id}"><span class="stack">${g.faces.slice(0, 4).map((f) => face(f, "flat")).join("")}</span><span class="grow"><b>${esc(groupName(g))}</b><span class="dim small">${g.n} ${g.n === 1 ? "person" : "people"}${g.state === "out" ? " · You're out" : g.state === "in" ? "" : " · You missed a day"}</span></span>${g.id === S.group.id ? icon("tick") : news(g) ? '<i class="ping"></i>' : ""}</button>`).join("")}
-    <section><h2>New group</h2><form id="gn"><input id="gt" maxlength="24" placeholder="Name" aria-label="Group name" required><button class="btn quiet" style="margin-top:12px">Create</button></form></section>
+    <section><h2>New group</h2><form id="gn" novalidate><input id="gt" maxlength="24" placeholder="Name" aria-label="Group name" autocomplete="off" enterkeyhint="done"><p class="err" role="alert"></p><button class="btn quiet">Create</button></form></section>
     <section><h2>Join a group</h2><form id="gj">${codeBox("")}<p class="err" role="alert"></p><button class="btn">Join</button></form></section></main>`);
   bindCode(el); $("#gx", el).onclick = closeSheet;
-  const go = async (n, a, m) => { if (await call(n, a, m)) { closeSheet(); lastHome = null; shown = null; $("#app").innerHTML = ""; render(); } };
+  // One request at a time: the button says so straight away and stays off until there's an answer.
+  let busy = false;
+  const go = async (n, a, m, form, word) => {
+    if (busy) return; busy = true; const bt = form && $(".btn", form), was = bt && bt.textContent, say = form ? (t) => ($(".err", form).textContent = t) : toast;
+    if (bt) { say(""); bt.textContent = word; bt.disabled = true; }
+    const ok = await call(n, a, m, say); busy = false; if (bt) { bt.textContent = was; bt.disabled = false; }
+    if (ok && openEl === el) { closeSheet(); lastHome = null; shown = null; $("#app").innerHTML = ""; render(); }
+  };
   el.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => go("get_state", { grp: b.dataset.g })));
-  $("#gn", el).onsubmit = (e) => { e.preventDefault(); go("new_group", { nm: $("#gt", el).value.trim() }, "Group created. Share its code from the Party tab."); };
-  $("#gj", el).onsubmit = (e) => { e.preventDefault(); const c = $("#code", el).value; c.length === 6 ? go("join_party", { party_code: c }, "You're in") : ($(".err", el).textContent = "Type all six characters."); };
+  $("#gn", el).onsubmit = (e) => { 
+    e.preventDefault(); const f = e.target, nm = $("#gt", el).value.trim().replace(/\s+/g, " "), bad = !nm ? "Give the group a name first." : S.groups.some((g) => sameName(groupName(g), nm)) ? "You already have a group with that name. Pick another." : "";
+    if (bad) { $(".err", f).textContent = bad; return; } go("new_group", { nm }, "Group created. Share its code from the Party tab.", f, "Creating…");
+  };
+  $("#gj", el).onsubmit = (e) => { e.preventDefault(); const c = $("#code", el).value; c.length === 6 ? go("join_party", { party_code: c }, "You're in", e.target, "Joining…") : ($(".err", e.target).textContent = "Type all six characters."); };
 }
 
 /* ---------- icon editor ---------- */

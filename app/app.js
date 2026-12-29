@@ -30,7 +30,7 @@ const NOVIEW = "We ran out of storage, unfortunately. Chip in if you'd like, but
 const FRIENDLY = [
   ["already registered", "That name is taken. Try another, or sign in."], ["already exists", "That name is taken. Try another, or sign in."],
   ["Invalid login credentials", "Wrong name or password."], ["Password should", "Use a longer password (at least 6 characters)."],
-  ["code not found", "No group has that code. Check it with your friend."], ["party full", "That group already has 100 people."], ["already in", "You're already in that group."], ["last group", "This is your only group. Join or create another one first."], ["too many groups", "You can be in 20 groups at most."],
+  ["code not found", "No group has that code. Check it with your friend."], ["party full", "That group already has 100 people."], ["already in", "You're already in that group."], ["last group", "This is your only group. Join or create another one first."], ["same group name", "You already have a group with that name. Pick another."], ["name needed", "Give the group a name first."], ["too many groups", "You can be in 20 groups at most."],
   ["game over", "You're out of the bet, so uploads are closed."], ["past noon", "It's past noon, so yesterday is closed."], ["cannot ask now", "It's too late for that day."], ["ad used", "You already used your ad."], ["vote over", "That vote has ended."], ["no chest", "There's no chest to open yet."], ["not yours yet", "You haven't won that yet."],
   ["slow down", "Slow down a little."], ["already done", "That day is already done."], ["not started", "The bet starts on day 1."], ["that day is over", "That day's chat is closed."],
   ["views paused", NOVIEW], ["video needed", "Videos are back on. Record this set instead."],
@@ -46,22 +46,32 @@ async function nameToLogin(name) {
   return "u" + [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32) + "@" + new URL(C.url).hostname;
 }
 
+// A phone that has been asleep can hold a dead connection that never answers. So nothing waits for ever: give up after `ms`, and the caller tries again on a fresh one.
+async function timed(url, o, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { ...o, signal: c.signal }), text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch {} return { ok: r.ok, status: r.status, j }; }
+  catch (e) { throw c.signal.aborted ? new Error("Failed to fetch") : e; } finally { clearTimeout(t); }
+}
+const twice = async (f, a, b) => { try { return await f(a); } catch (e) { if (e.status || navigator.onLine === false) throw e; return f(b); } };
+const AGAIN = ["get_state", "get_person", "new_group", "rename_group", "set_look", "set_prefs", "vote"];   // safe to send a second time
+
 function makeApi() {
   let ses = store.get("session"), refreshing;
   const save = (s) => { ses = s && { access: s.access_token, refresh: s.refresh_token, exp: Date.now() + s.expires_in * 1000 }; store.set("session", ses); };
-  async function auth(path, body) {
-    const r = await fetch(`${C.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
+  async function auth(path, body, ms = 20000) {
+    const r = await timed(`${C.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body: JSON.stringify(body) }, ms), j = r.j || {};
     if (!r.ok) { const e = new Error(j.msg || j.error_description || j.message || "Sign-in failed"); e.status = r.status; throw e; }
     return j;
   }
   async function token(force) {
     if (!ses) throw new Error("Signed out");
-    if (!force && ses.exp - Date.now() > 60000) return ses.access;
-    refreshing ||= auth("token?grant_type=refresh_token", { refresh_token: ses.refresh }).then(save, (e) => {
+    const life = ses.exp - Date.now();
+    if (!force && life > 600000) return ses.access;
+    refreshing ||= twice((ms) => auth("token?grant_type=refresh_token", { refresh_token: ses.refresh }, ms), 4000, 12000).then(save, (e) => {
       if (e.status >= 400 && e.status < 500 && e.status !== 429) { save(null); S = null; render(); }
       throw e;
     }).finally(() => { refreshing = null; });
+    if (!force && life > 60000) { refreshing.catch(() => {}); return ses.access; }   // still good for a while: renew it in the background
     await refreshing;
     return ses.access;
   }
@@ -77,12 +87,11 @@ function makeApi() {
     signOut() { save(null); },
     async rpc(name, args = {}) {
       for (let again = false; ; again = true) {
-        const r = await fetch(`${C.url}/rest/v1/rpc/${name}`, { method: "POST", headers: { ...(await head(again)), "Content-Type": "application/json" }, body: JSON.stringify(args) });
+        const h = { ...(await head(again)), "Content-Type": "application/json" }, send = (ms) => timed(`${C.url}/rest/v1/rpc/${name}`, { method: "POST", headers: h, body: JSON.stringify(args) }, ms);
+        const r = await (AGAIN.includes(name) ? twice(send, 6000, 15000) : send(30000));
         if (r.status === 401 && !again) continue;
-        const t = await r.text(); let j = null;
-        try { j = t ? JSON.parse(t) : null; } catch {}
-        if (!r.ok) throw new Error((j && j.message) || "Server error " + r.status);
-        return j;
+        if (!r.ok) throw new Error((r.j && r.j.message) || "Server error " + r.status);
+        return r.j;
       }
     },
     async upload(path, blob, onProgress) {

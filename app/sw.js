@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.3.1";
-const NOTES = "Starry night: the moon now fills up as you do your push-ups.";
+const VERSION = "1.3.2";
+const NOTES = "Fixed: creating a group. Taps are answered straight away and never make duplicates.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",
