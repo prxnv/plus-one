@@ -37,7 +37,7 @@ const FRIENDLY = [
   ["too late", "That clip took over 2 hours to upload, so it can't count for that day."], ["set not found", "That clip was removed. Send it again."],
   ["Failed to fetch", "No connection. Try again in a moment."], ["Load failed", "No connection. Try again in a moment."], ["NetworkError", "No connection. Try again in a moment."],
 ];
-const friendly = (e) => { const m = String((e && e.message) || e); if (m.includes("Database error saving")) return lastCode ? "That code isn't right, or the group is full." : "Ask a friend for their code."; const f = FRIENDLY.find(([k]) => m.includes(k)); return f ? f[1] : m; };
+const friendly = (e) => { const m = String((e && e.message) || e); if (m.includes("Database error saving")) return lastCode ? "That code isn't right, or the group is full." : "That didn't work. Try again in a moment."; const f = FRIENDLY.find(([k]) => m.includes(k)); return f ? f[1] : m; };
 
 let lastCode = "";
 // People sign in with a name. The server wants an email, so one is made from the name; nothing is ever sent to it.
@@ -638,7 +638,7 @@ function renderAuth(app) {
     ${joining ? `<button type="button" class="hero enter" id="af" aria-label="Change your icon">${face({ look: newFace }, "xl")}<span class="dim small">Change</span></button>` : `<h1 class="big enter">Plus One</h1>`}
       <input id="an" class="enter" aria-label="Name" placeholder="Name" autocomplete="username" maxlength="20" required>
       <input id="ap" class="enter" type="password" aria-label="Password" placeholder="Password" autocomplete="${joining ? "new-password" : "current-password"}" minlength="6" required>
-      ${joining ? `<div class="enter"><p class="small lab">Birthday, no year</p>${bdayBox()}<p class="small lab" style="margin-top:16px">Group code</p>${codeBox(code)}</div>` : ""}
+      ${joining ? `<div class="enter"><p class="small lab">Birthday, no year</p>${bdayBox()}<p class="small lab" style="margin-top:16px">Group code <span class="dim">(optional)</span></p>${codeBox(code)}<p class="dim small" style="margin:10px 0 0">No code? You get your own group.</p></div>` : ""}
       <p class="err" role="alert"></p><button class="btn enter">${joining ? "Join" : "Sign in"}</button></form>
       <button class="link enter" id="aj">${joining ? "I already have an account" : "I'm new here"}</button></main>`;
   if (first) FX.enter($("main", app));
@@ -649,13 +649,13 @@ function renderAuth(app) {
   $("#aj").onclick = () => { joining = !joining; $("#app").innerHTML = ""; render(); };
   $("form", app).onsubmit = async (e) => {
     e.preventDefault(); const b = $("form .btn", app), err = $(".err", app), name = $("#an").value.trim(), pw = $("#ap").value;
-    lastCode = joining ? $("#code").value : ""; if (lastCode && lastCode.length !== 6) { err.textContent = "The group code has six characters."; return; }
+    lastCode = joining ? $("#code").value : ""; if (lastCode && lastCode.length !== 6) { err.textContent = "The group code has six characters. Leave it empty to start your own group."; return; }
     const bday = joining ? bdayVal(app) : ""; if (joining && !bday) { err.textContent = "Pick your birthday (day and month)."; return; }
     b.disabled = true; err.textContent = "";
     try {
       if (joining) { store.set("skin", null); store.set("theme", null); applyTheme(); }   // a new account starts plain
       if (joining) await api.signUp(name, pw, { bday, code: lastCode, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); else await api.signIn(name, pw);
-      store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) { store.set("tour", null); await call("set_look", { new_look: newFace }); }
+      store.set("code", null); S = null; tab = "home"; render(); await refresh(); if (joining && S) { S.me.look = newFace; openTour(); await call("set_look", { new_look: newFace }); }   // the guide is the first thing a new person sees
     } catch (x) { if ($(".err", app)) { $(".err", app).textContent = friendly(x); b.disabled = false; const c = $("#code"); if (c && lastCode && /Database error saving|code not found|party full/.test(String(x.message))) { c.value = ""; c.oninput(); } } else toast(friendly(x)); }
   };
 }
@@ -684,7 +684,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.3.8";   // the same as VERSION in sw.js
+const APP = "1.3.9";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {

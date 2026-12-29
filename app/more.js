@@ -205,7 +205,7 @@ function openTour() {
 let tourSoon = 0;
 function firstTour() {
   if (api.demo || !S || store.get("tour") || tourSoon) return;
-  tourSoon = setTimeout(() => { tourSoon = 0; const f = document.activeElement; if (S && api.signedIn() && !store.get("tour") && !openEl && !document.hidden && tab === "home" && scrollY < 80 && !(f && /INPUT|TEXTAREA/.test(f.tagName))) openTour(); }, 1300);
+  tourSoon = setTimeout(() => { tourSoon = 0; const f = document.activeElement; if (S && api.signedIn() && !store.get("tour") && !openEl && !document.hidden && tab === "home" && scrollY < 80 && !(f && /INPUT|TEXTAREA/.test(f.tagName))) openTour(); }, S.me.state === "missed" ? 1300 : 150);
 }
 
 /* ---------- missed days ---------- */
