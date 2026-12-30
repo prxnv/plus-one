@@ -202,6 +202,9 @@ input { width: 100%; min-height: 54px; border: 1px solid var(--line); border-rad
 /* ---------- videos ---------- */
 .clip .av { width: 46px; height: 46px; font-size: 25px; } .clip .icon { margin: -4px -8px -4px 0; color: var(--dim); }
 .clip .foot { margin-top: 16px; min-height: 68px; } .clip .num { font-size: 84px; }
+.like { display: inline-flex; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; margin: 0 0 0 6px; padding: 0 10px; background: none; border: 0; color: var(--dim); font: inherit; font-weight: 600; opacity: 1; }
+.like[hidden] { display: none; } .like svg { width: 25px; height: 25px; } .like[aria-pressed=true] svg, .like:disabled svg { fill: #ff4d67; stroke: #ff4d67; } .like[aria-pressed=true] { color: var(--ink); }
+.spinning svg { animation: again .8s linear infinite; } @keyframes again { to { transform: rotate(360deg); } }
 .play { position: relative; width: 60px; height: 60px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; background: var(--pearl); color: var(--pearl-ink); box-shadow: inset 0 0 0 1px var(--line); transition: transform .5s cubic-bezier(.3,1.7,.5,1); } .play:active { transform: scale(.86); }
 .play svg { width: 20px; height: 20px; fill: currentColor; stroke-width: 1.5; margin-left: 2px; }
 .clip video { width: calc(100% + 36px); margin: 16px -18px -18px; max-height: 70vh; display: block; background: #000; border-radius: 0 0 26px 26px; }

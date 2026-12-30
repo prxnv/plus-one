@@ -6,8 +6,11 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
 const I = {
+  heart: `<path d="M12 20.3C5.2 15.6 3 12.4 3 9a4.6 4.6 0 0 1 9-1.5A4.6 4.6 0 0 1 21 9c0 3.4-2.2 6.6-9 11.3Z"/>`,
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', party: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18.500 14.500c1.700.9 2.700 2.700 3 5.500"/>',
   stats: '<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>', gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',
+  again: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500v4.500h-4.500"/>',
+  pen: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/>',
   moon: '<path d="M20 14.500A8.500 8.500 0 019.500 4 8.500 8.500 0 1020 14.500z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M19 5l-1.400 1.400M6.400 17.600L5 19"/>',
   up: '<path d="M12 16V4M6.500 9.500L12 4l5.500 5.500M4 20h16"/>', x: '<path d="M5 5l14 14M19 5L5 19"/>', swap: '<path d="M4 9h13l-4-4M20 15H7l4 4"/>',
   tick: '<path d="M5 13l4.5 4.5L19 7"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', play: '<path d="M7 4l13 8-13 8z"/>', back: '<path d="M15 5l-7 7 7 7"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/>', cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="4"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>', up2: '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -31,7 +34,7 @@ const FRIENDLY = [
   ["already registered", "That name is taken. Try another, or sign in."], ["already exists", "That name is taken. Try another, or sign in."],
   ["Invalid login credentials", "Wrong name or password."], ["Password should", "Use a longer password (at least 6 characters)."],
   ["code not found", "No group has that code. Check it with your friend."], ["party full", "That group already has 100 people."], ["already in", "You're already in that group."], ["last group", "This is your only group. Join or create another one first."], ["same group name", "You already have a group with that name. Pick another."], ["name needed", "Give the group a name first."], ["too many groups", "You can be in 20 groups at most."],
-  ["game over", "You're out of the bet, so uploads are closed."], ["past noon", "It's past noon, so yesterday is closed."], ["wrong day", "It has to be filmed yesterday to count for yesterday."], ["no date", "That video doesn't say when it was filmed, so it can't count for yesterday."], ["cannot ask now", "It's too late for that day."], ["ad used", "You already used your ad."], ["vote over", "That vote has ended."], ["no chest", "There's no chest to open yet."], ["not yours yet", "You haven't won that yet."],
+  ["game over", "You're out of the bet, so uploads are closed."], ["past noon", "It's past noon, so yesterday is closed."], ["wrong day", "It has to be filmed yesterday to count for yesterday."], ["no date", "That video doesn't say when it was filmed, so it can't count for yesterday."], ["that day is over", "That day is over, so it can't be changed."], ["cannot ask now", "It's too late for that day."], ["ad used", "You already used your ad."], ["vote over", "That vote has ended."], ["no chest", "There's no chest to open yet."], ["not yours yet", "You haven't won that yet."],
   ["slow down", "Slow down a little."], ["already done", "That day is already done."], ["not started", "The bet starts on day 1."], ["that day is over", "That day's chat is closed."],
   ["views paused", NOVIEW], ["video needed", "Videos are back on. Record this set instead."],
   ["too late", "That clip took over 2 hours to upload, so it can't count for that day."], ["set not found", "That clip was removed. Send it again."],
@@ -53,7 +56,7 @@ async function timed(url, o, ms) {
   catch (e) { throw c.signal.aborted ? new Error("Failed to fetch") : e; } finally { clearTimeout(t); }
 }
 const twice = async (f, a, b) => { try { return await f(a); } catch (e) { if (e.status || navigator.onLine === false) throw e; return f(b); } };
-const AGAIN = ["get_state", "get_person", "new_group", "rename_group", "set_look", "set_prefs", "vote"];   // safe to send a second time
+const AGAIN = ["get_state", "get_person", "new_group", "rename_group", "set_look", "set_prefs", "vote", "like_set", "edit_set"];   // safe to send a second time
 
 function makeApi() {
   let ses = store.get("session"), refreshing;
@@ -217,7 +220,7 @@ function render() {
 }
 addEventListener("resize", () => { const n = $("nav"); n && FX.lens(n); ringUI && ringUI.redraw(); });
 const bar = (key, v, cls = "") => `<div class="bar ${cls}"><i data-bar="${key}" data-p="${Math.min(100, v * 100).toFixed(1)}"></i></div>`;
-const topBar = (title, back) => `<header class="top">${back ? `<button class="icon back" data-act="groups" aria-label="Your groups">${icon("back")}${S.groups.some((g) => g.id !== S.group.id && news(g)) ? '<i class="ping"></i>' : ""}</button>` : ""}<h1>${title}</h1><button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>`;
+const topBar = (title, back) => `<header class="top">${back ? `<button class="icon back" data-act="groups" aria-label="Your groups">${icon("back")}${S.groups.some((g) => g.id !== S.group.id && news(g)) ? '<i class="ping"></i>' : ""}</button>` : ""}<h1>${title}</h1>${back ? `<button class="icon" data-act="reload" aria-label="Refresh">${icon("again")}</button>` : ""}<button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>`;
 // The menu bar always wins. iPhones sometimes hand a tap on it to whatever lies behind the glass, so this goes by where the finger is, not by what the phone thinks was hit.
 const menuTab = (x, y) => {
   const n = $("#app > nav"); if (!n || openEl || $(".ask,.ch-o")) return null;
@@ -236,7 +239,7 @@ document.addEventListener("click", (e) => {   // in case a click still gets thro
 }, true);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
-  ({ groups: openGroups, gallery: fromGallery, missed: openMissed, bday: openBday, qdrop: async () => { await UP.queue.remove(+b.dataset.id); loadQueue(); }, yes: () => call("vote", { beg: b.dataset.id, yes: true }, "Voted yes"), no: () => call("vote", { beg: b.dataset.id, yes: false }, "Voted no"), settings: openSettings, record: () => (S.video_ok === false && !draft ? openCount() : openCamera()), draft: () => openReview(), update: doUpdate, notify: enablePush, who: () => (b.dataset.id === S.me.id ? pickMyIcon() : openPerson(b.dataset.id)) })[b.dataset.act](e);
+  ({ groups: openGroups, gallery: fromGallery, missed: openMissed, reload: reloadNow, bday: openBday, qdrop: async () => { await UP.queue.remove(+b.dataset.id); loadQueue(); }, yes: () => call("vote", { beg: b.dataset.id, yes: true }, "Voted yes"), no: () => call("vote", { beg: b.dataset.id, yes: false }, "Voted no"), settings: openSettings, record: () => (S.video_ok === false && !draft ? openCount() : openCamera()), draft: () => openReview(), update: doUpdate, notify: enablePush, who: () => (b.dataset.id === S.me.id ? pickMyIcon() : openPerson(b.dataset.id)) })[b.dataset.act](e);
 });
 
 let lastHome = null;   // what the ring showed before, so finishing a day can be celebrated once
@@ -291,7 +294,7 @@ function renderHome(m, fresh) {
   if (late && store.get("told") !== me.lost_day && !openEl) { store.set("told", me.lost_day); setTimeout(() => openEl || openMissed(), 700); }
   $(".clock", m).hidden = over;
   put($("#cap", m), before ? "until day 1 starts" : rest ? "left today" : me.day_no >= S.total_days ? "until the year is over" : "until day " + (me.day_no + 1));
-  put($("#hint", m), before ? "Clips sent before day 1 are practice and don't count." : "");
+  put($("#hint", m), before ? "Until day 1, push-ups only count for chests." : "");
   const strip = $("#mates", m), at = strip.scrollLeft;
   if (put(strip, [me, ...ranked().filter((p) => p !== me)].map((p) => `<button class="mate ${gone(p) ? "gone" : p.target && !left(p) ? "" : "wait-on"}" data-act="who" data-id="${p.id}">${face(p)}${nameTag(p, p === me ? "You" : "")}<span>${p.target && !left(p) && !gone(p) ? icon("tick") + `<span class="sr">Done</span>` : gone(p) || !p.target ? status(p) : left(p)}</span></button>`).join(""))) strip.scrollLeft = at;
   tickClock(); hub(m);
@@ -302,22 +305,55 @@ function hub(m) {
   $("#feed", m).hidden = mode !== "vid"; $("#chat", m).hidden = mode !== "chat"; mode === "vid" ? renderFeed(m) : renderChat(m);
 }
 
+// Hearts under a number of push-ups. Your own only show up once somebody liked them.
+function showLikes(c, f) {
+  const b = $(".like", c), n = f.likes || 0; b.hidden = b.disabled && !n; b.setAttribute("aria-pressed", !!f.liked);
+  b.setAttribute("aria-label", (b.disabled ? "" : f.liked ? "Take your like back. " : "Like. ") + (n === 1 ? "1 like" : n + " likes")); const h = icon("heart") + (n ? `<span>${n}</span>` : ""); if (b.innerHTML !== h) b.innerHTML = h;
+}
+async function heart(id, c) {
+  const f = S.feed.find((x) => x.id === id), b = $(".like", c); if (!f || b.busy) return; b.busy = true;
+  const was = { likes: f.likes || 0, liked: !!f.liked }, set = (v) => { const x = S.feed.find((y) => y.id === id); if (x) { Object.assign(x, v); showLikes(c, x); } };
+  set({ liked: !was.liked, likes: was.likes + (was.liked ? -1 : 1) });
+  if (!was.liked && !FX.still()) $("svg", b).animate([{ transform: "scale(.5)" }, { transform: "scale(1.45)", offset: 0.45 }, { transform: "none" }], { duration: 480, easing: "ease-out" });
+  try { set(await api.rpc("like_set", { set_id: id, yes: !was.liked })); } catch (e) { set(was); toast(friendly(e)); }
+  b.busy = false;
+}
+const sigOf = (f) => f.id + !!f.path + f.ago + "/" + f.reps, canEdit = (f) => f.user === S.me.id && (f.ago === 0 || (f.late && f.ago === 1 && new Date(now()).getHours() < 12));
+function openEdit(f) {
+  const el = openSheet(`<main>${head("Fix the number", "ex")}<label for="rn">Push-ups in this video</label>${repsBox(f.reps)}<p class="dim small">Your friends will see that it was ${f.was || f.reps} before.</p><p class="err" id="re" role="alert"></p><button class="btn" id="es">Save</button></main>`);
+  const n = $("#rn", el), val = () => parseInt(n.value, 10) || 0, set = (v) => (n.value = Math.max(1, Math.min(400, v))), save = $("#es", el);
+  $("#rm", el).onclick = () => set(val() - 1); $("#rp", el).onclick = () => set(val() + 1); $("#ex", el).onclick = closeSheet;
+  save.onclick = async () => {
+    if (val() < 1 || val() > 400) { $("#re", el).textContent = "Type a number from 1 to 400."; return; }
+    if (val() === f.reps) return closeSheet();
+    save.disabled = true; const had = S.me.ready || 0;
+    try { const s = await api.rpc("edit_set", { set_id: f.id, reps: val() }); closeSheet(); setState(s); toast("Changed to " + plural(val()) + "."); if (s.me.ready > had) chestPop(s.me.ready - had); }
+    catch (e) { $("#re", el).textContent = friendly(e); save.disabled = false; }
+  };
+}
 function clipCard(f) {
   const p = person(f.user), mine = f.user === S.me.id, c = document.createElement("article");
-  c.className = "card clip " + (mine ? "mine" : "theirs"); c.dataset.id = f.id; c.dataset.sig = f.id + !!f.path + f.ago;
-  c.innerHTML = `<div class="row">${face(p)}<div class="grow">${nameTag(p, mine ? "You" : "")}<div class="dim small">${time(f.at)}${f.lib ? " · From gallery" : ""}${f.late ? " · Sent late" : ""}${f.filmed && f.late ? " · Filmed " + time(f.filmed) + " that day" : ""}${f.path ? "" : f.novid ? " · No video" : " · Video deleted"}</div></div>
-    ${mine && f.ago === 0 ? `<button class="icon" data-del aria-label="Delete this set">${icon("trash")}</button>` : ""}</div>
-    <div class="row foot"><span class="num grow">${f.reps}</span>${f.path ? `<button class="play" aria-label="Play ${esc(p.name)}'s video of ${plural(f.reps)}">${icon("play")}</button>` : ""}</div>`;
+  c.className = "card clip " + (mine ? "mine" : "theirs"); c.dataset.id = f.id; c.dataset.sig = sigOf(f);
+  c.innerHTML = `<div class="row">${face(p)}<div class="grow">${nameTag(p, mine ? "You" : "")}<div class="dim small">${time(f.at)}${f.lib ? " · From gallery" : ""}${f.late ? " · Sent late" : ""}${f.filmed && f.late ? " · Filmed " + time(f.filmed) + " that day" : ""}${f.was ? " · Edited, was " + f.was : ""}${f.path ? "" : f.novid ? " · No video" : " · Video deleted"}</div></div>
+    ${canEdit(f) ? `<button class="icon" data-edit aria-label="Change the number">${icon("pen")}</button>` : ""}${mine && f.ago === 0 ? `<button class="icon" data-del aria-label="Delete this set">${icon("trash")}</button>` : ""}</div>
+    <div class="row foot"><span class="num">${f.reps}</span><button class="like" ${mine ? "disabled" : ""}></button><span class="grow"></span>${f.path ? `<button class="play" aria-label="Play ${esc(p.name)}'s video of ${plural(f.reps)}">${icon("play")}</button>` : ""}</div>`;
+  showLikes(c, f); const like = $(".like", c);
+  like.onclick = () => heart(f.id, c);
   const play = $("button.play", c), del = $("[data-del]", c);
+  // The same button opens the video and closes it again.
   if (play) play.onclick = async () => {
-    const was = play.innerHTML; play.disabled = true; play.innerHTML = `<span class="spin" role="status" aria-label="Loading"></span>`;
+    const open = $("video", c), label = `${plural(f.reps)}`;
+    const face0 = () => { play.disabled = false; play.classList.remove("on"); play.innerHTML = icon("play"); play.setAttribute("aria-label", `Play ${p.name}'s video of ${label}`); };
+    if (open) { open.onerror = null; open.pause(); URL.revokeObjectURL(open.src); open.removeAttribute("src"); open.load(); open.remove(); return face0(); }
+    play.disabled = true; play.innerHTML = `<span class="spin" role="status" aria-label="Loading"></span>`;
     try {
       const v = document.createElement("video");
       v.controls = v.playsInline = v.autoplay = v.muted = true; v.src = URL.createObjectURL(await getClip(f.path));
       v.onerror = () => toast("This phone can't play that clip.");
-      c.append(v); play.remove(); FX.still() || v.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: FX.OUT });
-    } catch (e) { toast(friendly(e)); play.disabled = false; play.innerHTML = was; }
+      c.append(v); play.disabled = false; play.classList.add("on"); play.innerHTML = icon("x"); play.setAttribute("aria-label", "Close the video"); FX.still() || v.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: FX.OUT });
+    } catch (e) { toast(friendly(e)); face0(); }
   };
+  const edit = $("[data-edit]", c); if (edit) edit.onclick = () => openEdit(S.feed.find((x) => x.id === f.id) || f);
   if (del) del.onclick = async () => {
     if (!(await ask(`Delete this set of ${f.reps}?`, "It comes off today's total.", "Delete"))) return;
     try { setState(await api.rpc("delete_set", { set_id: f.id })); } catch (e) { toast(friendly(e)); }
@@ -331,14 +367,14 @@ function renderFeed(m) {
     el.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { feedDay = +b.dataset.d; $(".list", el).innerHTML = ""; renderFeed(m); }));
   }
   el.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.d === feedDay));
-  const box = $(".list", el), keep = new Map([...box.children].map((c) => [c.dataset.sig, c])), want = list.map((f) => f.id + !!f.path + f.ago);
+  const box = $(".list", el), keep = new Map([...box.children].map((c) => [c.dataset.sig, c])), want = list.map(sigOf);
   keep.forEach((c, k) => want.includes(k) || c.remove());
   if (!list.length) { box.innerHTML = `<div class="card dim">${feedDay ? "No videos from yesterday." : "No videos yet today."}</div>`; return; }
   // Cards that are already there stay put, so a playing video is never interrupted.
   let spot = box.firstChild;
   list.forEach((f, i) => {
     const old = keep.get(want[i]);
-    if (old) { spot = old.nextSibling; return; }
+    if (old) { spot = old.nextSibling; if (!$(".like", old).busy) showLikes(old, f); return; }
     const c = clipCard(f); box.insertBefore(c, spot);
     if (!first && !FX.still()) c.animate([{ opacity: 0, transform: "translateY(-18px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: i * 50, easing: "cubic-bezier(.25,1.3,.4,1)", fill: "backwards" });
   });
@@ -642,7 +678,7 @@ function openReview() {
       const had = S.me.ready || 0, s = await api.rpc("finish_set", { set_id: draft.id });
       await keepClip(draft.path, draft.blob); await saveDraft(null);
       done(); tab = "home"; feedDay = 0; scrollTo(0, 0); setState(s);
-      const r = left(s.me); const o = s.me.day_no - 1, miss = o - (new Map(s.me.days).get(o) || 0); toast(!s.me.target ? "Practice clip sent" : late ? (miss > 0 && !s.me.passes.includes(o) ? `Sent for yesterday. ${miss} still to go for day ${o}.` : `Day ${o} is saved.${r ? ` ${r} left today.` : ""}`) : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`); if (s.me.ready > had) chestPop(s.me.ready - had);
+      const r = left(s.me); const o = s.me.day_no - 1, miss = o - (new Map(s.me.days).get(o) || 0); toast(!s.me.target ? "Sent. It counts for your chests." : late ? (miss > 0 && !s.me.passes.includes(o) ? `Sent for yesterday. ${miss} still to go for day ${o}.` : `Day ${o} is saved.${r ? ` ${r} left today.` : ""}`) : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`); if (s.me.ready > had) chestPop(s.me.ready - had);
     } catch (e) {
       const msg = String(e.message);
       if (/Failed to fetch|Load failed|NetworkError/.test(msg)) {
@@ -743,6 +779,19 @@ async function doUpdate() {
 async function newest() {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
   try { const s = await (await fetch("sw.js?now=" + Date.now(), { cache: "no-store", signal: c.signal })).text(), g = (k) => (s.match(new RegExp("const " + k + ' = "([^"]*)"')) || [])[1]; return { version: g("VERSION"), notes: g("NOTES") }; } finally { clearTimeout(t); }
+}
+// The refresh button at the top: the newest videos and numbers right away, and a new version of the app if there is one.
+let reloading = false;
+async function reloadNow() {
+  if (reloading) return; reloading = true; const spin = () => $('[data-act="reload"]')?.classList.toggle("spinning", reloading), t0 = Date.now(); spin();
+  const ver = newest().catch(() => null);
+  try {
+    setState(await api.rpc("get_state")); spin(); sendQueue(); if (mode === "chat") pollChat();
+    const live = await ver;
+    if (live && live.version && live.version !== APP) { toast(`Getting version ${live.version}…`); reg && reg.update().catch(() => {}); for (let i = 0; reg && i < 16 && !reg.waiting; i++) await wait(500); await doUpdate(); }
+    else toast("You're up to date.");
+  } catch (e) { toast(friendly(e)); }
+  await wait(Math.max(0, 700 - (Date.now() - t0))); reloading = false; spin();
 }
 async function checkUpdate(e) {
   const b = $("b", e.currentTarget), el = openEl, was = b.textContent, say = (t) => (b.textContent = t); if (b.dataset.on) return; b.dataset.on = 1; say("Checking…");

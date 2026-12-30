@@ -381,7 +381,7 @@ async function runTest(a) {
 /* ---------- settings ---------- */
 const PREFS = [["Reminders", [["morning", "Start of the day", "8 am, with today's number"], ["nudge", "During the day", "1 pm, 5 pm and 8 pm, if you're not done"], ["close", "Nearly out of time", "10 pm and 11:15 pm, if you're not done"]]],
   ["Friends", [["sets", "Every upload", "Each time someone sends push-ups"], ["done", "Finished", "Someone completes their day"], ["ahead", "Ahead of you", "Someone passes you"], ["lost", "Missed days", "You or a friend misses a day"], ["joined", "New people", "Someone joins your group"], ["bday", "Birthdays", ""]]],
-  ["Chat", [["chat", "Messages", ""], ["react", "Reactions to your messages", ""]]], ["Game", [["chest", "Chests and Golden Passes", ""], ["votes", "Votes", "Someone begs, or a vote ends"]]]];
+  ["Chat", [["chat", "Messages", ""], ["react", "Likes and reactions", ""]]], ["Game", [["chest", "Chests and Golden Passes", ""], ["votes", "Votes", "Someone begs, or a vote ends"]]]];
 const sw = (id, on, t, s) => `<label class="set"><span class="grow">${t}${s ? `<span class="dim small">${s}</span>` : ""}</span><input type="checkbox" class="sw" role="switch" data-p="${id}" ${on ? "checked" : ""}></label>`;
 async function openSettings() {
   await askTest();
