@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.4.3";
-const NOTES = "Did it but forgot to upload? Send yesterday's video before noon.";
+const VERSION = "1.4.4";
+const NOTES = "Way more chests: a mystery one every week, and bonus ones all year.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",

@@ -639,10 +639,10 @@ function openReview() {
     try {
       if (!draft.id) { const r = await api.rpc("begin_set", { reps, ext: draft.ext, src: draft.src || "cam", late, filmed: stamp(draft) }); await saveDraft({ ...draft, reps, id: r.id, path: r.path }); }
       await api.upload(draft.path, draft.blob, (p) => { send.textContent = "Sending " + Math.round(p * 100) + "%"; send.style.setProperty("--p", p); });
-      const s = await api.rpc("finish_set", { set_id: draft.id });
+      const had = S.me.ready || 0, s = await api.rpc("finish_set", { set_id: draft.id });
       await keepClip(draft.path, draft.blob); await saveDraft(null);
       done(); tab = "home"; feedDay = 0; scrollTo(0, 0); setState(s);
-      const r = left(s.me); const o = s.me.day_no - 1, miss = o - (new Map(s.me.days).get(o) || 0); toast(!s.me.target ? "Practice clip sent" : late ? (miss > 0 && !s.me.passes.includes(o) ? `Sent for yesterday. ${miss} still to go for day ${o}.` : `Day ${o} is saved.${r ? ` ${r} left today.` : ""}`) : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`);
+      const r = left(s.me); const o = s.me.day_no - 1, miss = o - (new Map(s.me.days).get(o) || 0); toast(!s.me.target ? "Practice clip sent" : late ? (miss > 0 && !s.me.passes.includes(o) ? `Sent for yesterday. ${miss} still to go for day ${o}.` : `Day ${o} is saved.${r ? ` ${r} left today.` : ""}`) : r ? `Sent. ${r} left today.` : `Day ${s.me.day_no} done.`); if (s.me.ready > had) chestPop(s.me.ready - had);
     } catch (e) {
       const msg = String(e.message);
       if (/Failed to fetch|Load failed|NetworkError/.test(msg)) {
@@ -718,7 +718,7 @@ async function syncPush() {
 
 /* ---------- updates ---------- */
 const askVersion = (w) => new Promise((ok) => { if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage("version", [c.port2]); setTimeout(() => ok(null), 2000); });
-const APP = "1.4.3";   // the same as VERSION in sw.js
+const APP = "1.4.4";   // the same as VERSION in sw.js
 let reg = null, updating = false;
 async function foundUpdate(w) { const v = await askVersion(w); if (v) { update = v; if (S && tab === "home") render(); } }
 async function startWorker() {
