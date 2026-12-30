@@ -125,7 +125,7 @@ const startLook = () => ({ b: "boy", s: 3, h: "short", hc: 0, f: "none" });   //
 
 /* ---------- chests ---------- */
 let kindTab = "all";
-const ready = () => S.me.ready || 0;
+const ready = () => S.me.ready || 0, pts = (m) => m.points ?? m.total;   // points: every push-up ever, also from before day 1
 const worn = (k, v) => { if (k === "theme") return themeId() === v; if (!(k in KEY)) return false; const l = lookOf({ ...S.me, bday: false }), x = String(l[KEY[k]] || ""); return k === "hair" || k === "beard" ? !(l.ch && !l.on) && x.includes(".") === v.includes(".") && bare(x) === bare(v) : x === v; };
 const pct = (x) => (x >= 0.1 ? Math.round(x * 100) : (x * 100).toFixed(x < 0.01 ? 2 : 1)) + "%";
 function renderChest(m) {
@@ -134,9 +134,9 @@ function renderChest(m) {
   const total = Object.keys(KINDS).reduce((a, k) => a + (k === "theme" ? Object.values(THEMES.all).filter((t) => t[1] === "won").length : Object.keys(LIST[k]).length), 0), have = new Set(it.map((i) => i[1] + i[2])).size;
   if (!put(m, `<header class="top"><h1>Chests</h1><button class="icon" id="ci" aria-label="What you can win">${icon("info")}</button><button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button></header>
     ${me.bday_chest ? `<button class="card row gold" id="cb"><span class="grow"><b>Your birthday chest</b><span class="dim small">Rare or better, guaranteed.</span></span><span class="btn mini">Open</span></button>` : ""}
-    <div class="chest"><button id="co" ${n ? "" : "disabled"} aria-label="${n ? "Open a chest" : "Chest, locked"}">${CHEST.box(n ? "ready" : "locked")}</button><h2>${free ? "Your first chest is free" : n ? (n === 1 ? "A chest is ready" : n + " chests are ready") : me.day_no < 1 ? "Next chest after day 7" : `${me.week_days} of 7 days`}</h2>
+    <div class="chest"><button id="co" ${n ? "" : "disabled"} aria-label="${n ? "Open a chest" : "Chest, locked"}">${CHEST.box(n ? "ready" : "locked")}</button><h2>${free ? "Your first chest is free" : n ? (n === 1 ? "A chest is ready" : n + " chests are ready") : me.day_no < 1 ? "Weekly chest after day 7" : `${me.week_days} of 7 days`}</h2>
       <div class="week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i class="${i < me.week_days || (n && !free) ? "y" : ""}"></i>`).join("")}</div>
-      <p class="dim small">${free ? "You keep whatever is inside. After this, finish 7 days in a row to earn more." : "Finish 7 days in a row to earn one."}</p>${me.goal ? `<div class="goal"><div class="row small"><span class="grow">Next bonus chest</span><span class="dim">${fmt(me.goal - me.total)} push-ups to go</span></div><div class="bar"><i style="width:${Math.max(3, Math.min(100, (me.total - (me.from || 0)) / (me.goal - (me.from || 0)) * 100))}%"></i></div></div>` : ""}${n ? `<button class="btn" id="cg">Open</button>` : ""}</div>
+      <p class="dim small">${free ? "You keep whatever is inside. After this, finish 7 days in a row to earn more." : "Finish 7 days in a row to earn one."}</p>${me.goal ? `<div class="goal"><div class="row small"><span class="grow">Next bonus chest</span><span class="dim">${fmt(me.goal - pts(me))} push-ups to go</span></div><div class="bar"><i style="width:${Math.max(3, Math.min(100, (pts(me) - (me.from || 0)) / (me.goal - (me.from || 0)) * 100))}%"></i></div></div>` : ""}${n ? `<button class="btn" id="cg">Open</button>` : ""}</div>
     ${pass ? `<div class="card gold row"><span class="pic">${AV.item("pass", "pass")}</span><span class="grow"><b>Golden Pass${pass > 1 ? " x" + pass : ""}</b><span class="dim small">Skip one day. It still counts.</span></span><button class="btn mini" id="cu">Use</button></div>` : ""}
     <section><div class="row"><h2 class="grow" style="margin:0">Yours</h2><button class="link see" id="ca">All ${total}</button></div><p class="dim small" style="margin:0">You have ${have} of ${total}.</p>
       ${it.length ? `${rail(["all", ...kinds].map((k) => `<button data-k="${k}" aria-pressed="${k === kindTab}">${k === "all" ? "All" : KINDS[k]}</button>`).join(""))}<div class="opts big">${it.filter((i) => kindTab === "all" || i[1] === kindTab).map((i) => { const v = i[2] + (i[3] == null ? "" : "." + i[3]); return `<button class="opt won r${itemRare(i[1], i[2])}" data-e="${i[1]}|${esc(v)}" aria-pressed="${worn(i[1], v)}">${itemArt(i[1], i[2], i[3])}<span>${esc(itemName(i[1], i[2]))}</span></button>`; }).join("")}</div><p class="dim small">Tap something to wear it. Tap again to take it off.</p>` : `<div class="card dim" style="margin-top:12px">Everything you win lands here, and you can wear it straight away.</div>`}</section>`)) return;
@@ -252,7 +252,7 @@ function openBday() {
 // Straight after a set: a chest was just won.
 function chestPop(n) {
   document.querySelectorAll(".pop").forEach((e) => e.remove());
-  const d = document.createElement("div"); d.className = "pop card gold"; d.innerHTML = `<span class="pic">${CHEST.box("ready")}</span><div class="grow"><b>${n > 1 ? n + " chests!" : "You won a chest!"}</b><div class="dim small">${S.me.goal ? fmt(S.me.goal - S.me.total) + " push-ups to the next bonus." : "Go see what's inside."}</div></div><button class="btn mini">Open</button>`;
+  const d = document.createElement("div"); d.className = "pop card gold"; d.innerHTML = `<span class="pic">${CHEST.box("ready")}</span><div class="grow"><b>${n > 1 ? n + " chests!" : "You won a chest!"}</b><div class="dim small">${S.me.goal ? fmt(S.me.goal - pts(S.me)) + " push-ups to the next bonus." : "Go see what's inside."}</div></div><button class="btn mini">Open</button>`;
   document.body.append(d); FX.burst(d, true); FX.still() || d.animate([{ transform: "translateY(-140%)" }, { transform: "none" }], { duration: 700, easing: FX.SPRING }); const t = setTimeout(() => d.remove(), 10000);
   $("button", d).onclick = () => { clearTimeout(t); d.remove(); openChest(); };
 }
