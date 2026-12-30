@@ -1,6 +1,6 @@
 // TO PUSH AN UPDATE: change VERSION and NOTES, then upload the app folder again.
-const VERSION = "1.4.5";
-const NOTES = "Likes, edit your number, a refresh button, close videos, and early push-ups count for chests.";
+const VERSION = "1.4.6";
+const NOTES = "Fixed: characters can wear hair and beards even if you were Vedant before.";
 
 const CACHE = "shell-" + VERSION;
 const FILES = ["./", "style.css", "more.css", "config.js", "avatar.js", "toy.js", "aura.js", "chest.js", "themes.js", "fx.js", "upload.js", "more.js", "app.js", "manifest.webmanifest",

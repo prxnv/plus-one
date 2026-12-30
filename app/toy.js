@@ -17,7 +17,7 @@
   const rare = (k, id) => own(AV.items[k] || {}, id) && AV.items[k][id][1] === 4;
   const wrap = (s, box = "0 0 100 100", cls = "") => `<svg class="avs toy ${cls}" viewBox="${box}" aria-hidden="true">${s}</svg>`, disc = '<circle cx="50" cy="50" r="50" fill="#8c8c9c" opacity=".2"/>';
   AV.svg = (look) => {
-    const l = look && typeof look === "object" ? look : {}; if (l.b === "vedant") return flat.svg(l);
+    const l = look && typeof look === "object" ? look : {}; if (l.b === "vedant" && !own(AV.items.ch, l.ch)) return flat.svg(l);
     const b = l.b === "girl" ? "girl" : "boy", s = num(l.s, 7, 2), hc = num(l.hc, 11, 0), hat = read("hat", l.hat, 0), eye = read("eye", l.eye, 0), over = [];
     const add = (k, it, under) => { if (it) { over.push(pic(file(k, it, under))); if (rare(k, it[0])) tw += twinkle(k + "-" + it[0]); } }; let tw = "";
     if (own(AV.items.ch, l.ch)) { over.push(pic("ch-" + l.ch)); if (rare("ch", l.ch)) tw += twinkle("ch-" + l.ch); }
